@@ -46,7 +46,7 @@
       var p = pads[i];
       if (!p) continue;
       var G = CFG.GAMEPAD;
-      ['a', 'b', 'start', 'up', 'down', 'left', 'right'].forEach(function (action) {
+      ['a', 'b', 'c', 'start', 'up', 'down', 'left', 'right'].forEach(function (action) {
         (G[action] || []).forEach(function (bi) {
           if (p.buttons[bi] && p.buttons[bi].pressed) now[action] = true;
         });
@@ -58,7 +58,7 @@
       if (ay > G.axisThreshold) now.down = true;
     }
     Object.keys(now).forEach(function (a) { if (!padPrev[a]) press(a); });
-    ['a', 'b', 'start', 'up', 'down', 'left', 'right'].forEach(function (a) {
+    ['a', 'b', 'c', 'start', 'up', 'down', 'left', 'right'].forEach(function (a) {
       if (padPrev[a] && !now[a]) held['pad_' + a] = false;
       if (now[a]) held['pad_' + a] = true;
     });

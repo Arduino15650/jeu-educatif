@@ -133,7 +133,7 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
 #choices li.wrong { background: var(--red); color: #fff; }
 .choices-hint { font-size: 15px; color: var(--muted); }
 
-.board-wrap { position: relative; width: calc(var(--cell) * 10 + 12px); align-self: center; }
+.board-wrap { position: relative; align-self: center; }
 #board {
   position: relative; width: calc(var(--cell) * var(--cols, 10)); height: calc(var(--cell) * var(--rows, 14));
   box-sizing: content-box; border: 6px solid #2b2f7a; border-radius: 10px;
@@ -151,47 +151,57 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
 }
 #stones, #fx { position: absolute; inset: 0; pointer-events: none; }
 
-.stone, .stone-text, #brick, #ghost {
-  position: absolute; left: calc(var(--x) * var(--cell)); top: calc(var(--y) * var(--cell));
-}
+/* Cases posées */
+.cell, .cell-text, #brick, #ghost { position: absolute; left: calc(var(--x) * var(--cell)); top: calc(var(--y) * var(--cell)); }
+.cell { width: var(--cell); height: var(--cell); border-radius: 5px; border: 3px solid; }
 .stone {
-  width: var(--cell); height: var(--cell);
   background:
     linear-gradient(135deg, transparent 46%, rgba(0, 0, 0, 0.35) 47%, rgba(0, 0, 0, 0.35) 52%, transparent 53%),
     linear-gradient(180deg, #7a7f9e, #4a4e68);
-  border: 3px solid; border-color: #a2a7c6 #33364c #33364c #a2a7c6;
-  border-radius: 4px;
+  border-color: #a2a7c6 #33364c #33364c #a2a7c6;
   animation: petrifyIn 0.3s ease-out;
 }
 @keyframes petrifyIn { from { filter: brightness(2.2) saturate(0); } }
-.stone-text {
+.block { background: linear-gradient(180deg, var(--hi), var(--mid) 50%, var(--lo)); border-color: var(--hi) var(--lo) var(--lo) var(--hi); filter: saturate(0.85) brightness(0.92); }
+.cell.flash { animation: flashRow 0.25s ease-in-out infinite alternate; }
+@keyframes flashRow { to { filter: brightness(2.4) saturate(0.2); } }
+.cell-text {
   width: calc(var(--w) * var(--cell)); height: var(--cell);
   display: flex; align-items: center; justify-content: center;
-  font-size: 15px; font-weight: 700; color: rgba(235, 237, 255, 0.6); text-decoration: line-through;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); z-index: 1;
-  white-space: nowrap; overflow: hidden;
+  font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; pointer-events: none; z-index: 1;
 }
+.cell-text.block { color: rgba(30, 20, 0, 0.75); }
+.cell-text.stone { color: rgba(235, 237, 255, 0.6); text-decoration: line-through; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 
-#brick {
-  width: calc(var(--w) * var(--cell)); height: var(--cell);
-  display: none; align-items: center; justify-content: center;
-  background: linear-gradient(180deg, #ffe98a, var(--gold) 45%, #e29d00);
-  border: 4px solid; border-color: #fff6c8 #a86a00 #a86a00 #fff6c8;
-  border-radius: 6px; color: #2a1600; font-weight: 900;
-  box-shadow: 0 0 22px rgba(255, 210, 63, 0.55);
-  transition: left 0.07s linear, top 0.07s linear;
-  z-index: 2;
+/* Couleurs des pièces */
+.c-gold { --hi: #fff1a8; --mid: #ffd23f; --lo: #b97f00; }
+.c-cyan { --hi: #b8f7ff; --mid: #39e6ff; --lo: #0b7f9c; }
+.c-pink { --hi: #ffc2e6; --mid: #ff4fb8; --lo: #a0186a; }
+.c-green { --hi: #c8ffe0; --mid: #4dff9a; --lo: #128a4a; }
+.c-orange { --hi: #ffd6a8; --mid: #ff9a3c; --lo: #a8500a; }
+.c-violet { --hi: #e2ccff; --mid: #a970ff; --lo: #5a2aa8; }
+.c-blue { --hi: #c5d4ff; --mid: #5a8cff; --lo: #2340a0; }
+
+/* Pièce qui tombe : la barre de texte (toujours horizontale) + blocs accrochés */
+#brick { display: none; transition: left 0.07s linear, top 0.07s linear; z-index: 2; }
+#brick .pc, #ghost .pc {
+  position: absolute; left: calc(var(--dx) * var(--cell)); top: calc(var(--dy) * var(--cell));
+  width: var(--cell); height: var(--cell); border-radius: 5px;
 }
-#brick span { white-space: nowrap; padding: 0 6px; }
-#brick.shatter { animation: shatter 0.3s ease-out forwards; }
-@keyframes shatter { to { transform: scale(1.25); opacity: 0; filter: brightness(2); } }
-#brick.petrify { animation: petrify 0.25s forwards; }
-@keyframes petrify { to { filter: grayscale(1) brightness(0.7); } }
-#ghost {
-  width: calc(var(--w) * var(--cell)); height: var(--cell);
-  border: 2px dashed rgba(255, 210, 63, 0.45); border-radius: 6px; display: none;
-  background: rgba(255, 210, 63, 0.06);
+#brick .pc {
+  background: linear-gradient(180deg, var(--hi), var(--mid) 50%, var(--lo));
+  border: 3px solid; border-color: var(--hi) var(--lo) var(--lo) var(--hi);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--mid) 55%, transparent);
 }
+#brick .pc.bar, #ghost .pc.bar { width: calc(var(--w) * var(--cell)); }
+#brick .pc.bar {
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #fffbe6, #fff3c2 55%, #f2dc8a);
+  border-color: #ffffff var(--lo) var(--lo) #ffffff; border-width: 4px;
+  color: #241400; font-weight: 900; z-index: 1;
+}
+#brick .pc.bar span { white-space: nowrap; padding: 0 4px; }
+#ghost .pc { border: 2px dashed rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.05); }
 
 .particle {
   position: absolute; left: calc(var(--x) * var(--cell)); top: calc(var(--y) * var(--cell));
@@ -204,7 +214,7 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
 
 #feedback {
   position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(0.8);
-  width: 440px; padding: 18px 20px; border-radius: 16px; text-align: center;
+  width: 400px; padding: 18px 20px; border-radius: 16px; text-align: center;
   background: rgba(7, 8, 22, 0.92); border: 3px solid var(--line);
   opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; z-index: 5;
 }

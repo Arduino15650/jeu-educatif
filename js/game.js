@@ -1,11 +1,13 @@
 /*
  * Verbalanche — moteur de jeu (indépendant du thème).
  *
- * Une brique tombe sur le plateau. Elle affiche une des réponses proposées ;
- * le joueur la change (▲ / A), la déplace (◀ ▶) et la pose (▼ / B).
- *   - bonne réponse : points, la brique éclate et casse les pierres juste en dessous ;
- *     une série de bonnes réponses efface la ligne du bas (combo).
- *   - mauvaise réponse : points perdus, la brique devient une pierre.
+ * Des pièces de formes variées tombent sur le plateau. Chaque pièce porte une barre horizontale
+ * (toujours lisible) qui affiche une des réponses proposées, plus quelques blocs accrochés.
+ * Le joueur change la réponse (▲ / A), tourne la pièce (C), la déplace (◀ ▶) et la pose (▼ / B).
+ *   - bonne réponse : points ; la pièce se pose en couleur ;
+ *   - mauvaise réponse : points perdus ; la pièce se pose en pierre grise.
+ * Comme dans les jeux de blocs classiques, une ligne pleine disparaît et rapporte des points
+ * (bonus « ligne pure » si elle ne contient aucune pierre).
  * La partie s'arrête quand la pile atteint le haut ou après N questions.
  */
 (function (root) {
@@ -17,23 +19,56 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  function fontFor(text) {
-    var n = text.length;
-    if (n <= 7) return 28;
-    if (n <= 10) return 24;
-    if (n <= 13) return 20;
-    if (n <= 16) return 17;
-    return 15;
+  /*
+   * Formes : la barre de texte occupe les cases (0..w-1, 0) ; « extra » liste les blocs accrochés
+   * (dx, dy), dy = -1 au-dessus de la barre, +1 en dessous. La barre reste toujours horizontale.
+   */
+  var SHAPES = {
+    3: [
+      { name: 'barre', extra: [] },
+      { name: 'crochet', extra: [[0, -1]] },
+      { name: 'chapeau', extra: [[1, -1]] },
+      { name: 'pied', extra: [[1, 1]] },
+      { name: 'éclair', extra: [[2, -1], [0, 1]] },
+      { name: 'colonne', extra: [[0, -1], [0, 1]] },
+      { name: 'coupe', extra: [[0, -1], [2, -1]] }
+    ],
+    4: [
+      { name: 'barre', extra: [] },
+      { name: 'crochet', extra: [[0, -1]] },
+      { name: 'chapeau', extra: [[1, -1]] },
+      { name: 'pied', extra: [[2, 1]] },
+      { name: 'coupe', extra: [[0, -1], [3, -1]] },
+      { name: 'marche', extra: [[3, -1], [0, 1]] },
+      { name: 'tour', extra: [[0, -1], [1, -1]] }
+    ]
+  };
+  var COLORS = ['gold', 'cyan', 'pink', 'green', 'orange', 'violet', 'blue'];
+  var LINE_POINTS = [0, 100, 300, 500, 800];
+
+  function fontFor(text, w) {
+    var avail = w * G.cell - 14;
+    return Math.max(12, Math.min(26, Math.floor(avail / (Math.max(text.length, 3) * 0.6))));
+  }
+
+  // Les 4 orientations qui gardent la barre horizontale : normale, miroir, retournée, les deux.
+  function orient(extra, w, o) {
+    return extra.map(function (c) {
+      var x = c[0], y = c[1];
+      if (o & 1) x = w - 1 - x;
+      if (o & 2) y = -y;
+      return [x, y];
+    });
   }
 
   function Game(opts) {
     this.generator = opts.generator;
     this.onEnd = opts.onEnd;
     this.onPauseChange = opts.onPauseChange;
-    this.cols = G.cols; this.rows = G.rows; this.w = G.brickWidth;
+    this.cols = G.cols; this.rows = G.rows;
     this.grid = [];
-    for (var r = 0; r < this.rows; r++) { this.grid.push(new Array(this.cols).fill(null)); }
-    this.stats = { score: 0, level: opts.startLevel || 1, good: 0, bad: 0, streak: 0, bestStreak: 0, count: 0, mistakes: [] };
+    for (var r = 0; r < this.rows; r++) this.grid.push(new Array(this.cols).fill(null));
+    this.stats = { score: 0, level: opts.startLevel || 1, good: 0, bad: 0, streak: 0, bestStreak: 0, count: 0, lines: 0, mistakes: [] };
     this.phase = 'idle';
     this.acc = 0;
     this.last = 0;
@@ -42,10 +77,11 @@
       board: $('board'), stones: $('stones'), brick: $('brick'), ghost: $('ghost'), fx: $('fx'),
       prompt: $('prompt'), choices: $('choices'), feedback: $('feedback'),
       score: $('hud-score'), level: $('hud-level'), streak: $('hud-streak'),
-      good: $('hud-good'), bad: $('hud-bad'), count: $('hud-count')
+      good: $('hud-good'), bad: $('hud-bad'), count: $('hud-count'), lines: $('hud-lines')
     };
     this.el.board.style.setProperty('--cols', this.cols);
     this.el.board.style.setProperty('--rows', this.rows);
+    this.el.board.style.setProperty('--cell', G.cell + 'px');
     this.el.feedback.className = '';
     this.el.fx.innerHTML = '';
     this._tick = this.tick.bind(this);
@@ -66,62 +102,103 @@
     return Math.max(G.minInterval, G.startInterval * Math.pow(G.speedFactor, this.stats.level - 1));
   };
 
-  // ---------- Questions et briques ----------
+  // ---------- Pièces ----------
+
+  Game.prototype.cells = function (p, x, y, o) {
+    var out = [];
+    for (var i = 0; i < p.w; i++) out.push([x + i, y]);
+    orient(p.extra, p.w, o).forEach(function (c) { out.push([x + c[0], y + c[1]]); });
+    return out;
+  };
+
+  Game.prototype.collides = function (x, y, o) {
+    var cs = this.cells(this.piece, x, y, o === undefined ? this.piece.o : o);
+    for (var i = 0; i < cs.length; i++) {
+      var cx = cs[i][0], cy = cs[i][1];
+      if (cx < 0 || cx >= this.cols || cy >= this.rows) return true;
+      if (cy >= 0 && this.grid[cy][cx]) return true;
+    }
+    return false;
+  };
 
   Game.prototype.nextQuestion = function () {
     this.q = this.generator.next();
-    var x = Math.floor((this.cols - this.w) / 2);
-    if (this.collides(x, 0)) { this.finish('lose'); return; }
+    var longest = this.q.choices.reduce(function (m, c) { return Math.max(m, c.length); }, 0);
+    var w = longest <= 9 ? 3 : 4;
+    var shapeIdx = Math.random() < 0.25 ? 0 : Math.floor(Math.random() * SHAPES[w].length);
+    var shape = SHAPES[w][shapeIdx];
     var idx = Math.floor(Math.random() * this.q.choices.length);
     if (idx === this.q.correctIndex && Math.random() < 0.75) idx = (idx + 1) % this.q.choices.length;
-    this.brick = { x: x, y: 0, choice: idx, dropBonus: 0 };
+    this.piece = {
+      w: w, extra: shape.extra, o: Math.floor(Math.random() * 4),
+      color: COLORS[(shapeIdx + w) % COLORS.length], choice: idx, dropBonus: 0
+    };
+    var p = this.piece;
+    p.x = Math.floor((this.cols - w) / 2);
+    var minDy = Math.min.apply(null, [0].concat(orient(p.extra, w, p.o).map(function (c) { return c[1]; })));
+    p.y = -minDy;
+    if (this.collides(p.x, p.y)) { this.renderBrick(true); this.finish('lose'); return; }
     this.acc = 0;
     this.phase = 'falling';
     this.renderPrompt();
     this.renderBrick(true);
   };
 
-  Game.prototype.collides = function (x, y) {
-    if (x < 0 || x + this.w > this.cols || y >= this.rows) return true;
-    for (var c = x; c < x + this.w; c++) if (this.grid[y][c]) return true;
-    return false;
-  };
-
   Game.prototype.landingY = function () {
-    var y = this.brick.y;
-    while (!this.collides(this.brick.x, y + 1)) y++;
+    var y = this.piece.y;
+    while (!this.collides(this.piece.x, y + 1)) y++;
     return y;
   };
 
   Game.prototype.move = function (dx) {
     if (this.phase !== 'falling') return;
-    if (!this.collides(this.brick.x + dx, this.brick.y)) {
-      this.brick.x += dx;
+    if (!this.collides(this.piece.x + dx, this.piece.y)) {
+      this.piece.x += dx;
       VB.Sound.move();
       this.renderBrick();
+    }
+  };
+
+  // Tourne la pièce sans jamais mettre le texte de travers (miroir / retournement).
+  Game.prototype.rotate = function () {
+    if (this.phase !== 'falling' || !this.piece.extra.length) return;
+    var p = this.piece;
+    for (var k = 1; k <= 3; k++) {
+      var o = (p.o + k) % 4;
+      var key = JSON.stringify(orient(p.extra, p.w, o));
+      if (key === JSON.stringify(orient(p.extra, p.w, p.o))) continue;
+      var kicks = [[0, 0], [-1, 0], [1, 0], [0, -1]];
+      for (var j = 0; j < kicks.length; j++) {
+        if (!this.collides(p.x + kicks[j][0], p.y + kicks[j][1], o)) {
+          p.x += kicks[j][0]; p.y += kicks[j][1]; p.o = o;
+          VB.Sound.cycle();
+          this.renderBrick();
+          return;
+        }
+      }
     }
   };
 
   Game.prototype.cycle = function (dir) {
     if (this.phase !== 'falling') return;
     var n = this.q.choices.length;
-    this.brick.choice = (this.brick.choice + dir + n) % n;
+    this.piece.choice = (this.piece.choice + dir + n) % n;
     VB.Sound.cycle();
     this.renderBrick();
     this.renderChoices();
   };
 
   Game.prototype.step = function () {
-    if (this.collides(this.brick.x, this.brick.y + 1)) { this.lock(); return; }
-    this.brick.y++;
+    if (this.collides(this.piece.x, this.piece.y + 1)) { this.lock(); return; }
+    this.piece.y++;
     this.renderBrick();
   };
 
   Game.prototype.hardDrop = function () {
     if (this.phase !== 'falling') return;
     var ly = this.landingY();
-    this.brick.dropBonus = (ly - this.brick.y) * G.dropBonusPerRow;
-    this.brick.y = ly;
+    this.piece.dropBonus = (ly - this.piece.y) * G.dropBonusPerRow;
+    this.piece.y = ly;
     this.renderBrick();
     this.lock();
   };
@@ -129,102 +206,108 @@
   // ---------- Résolution ----------
 
   Game.prototype.lock = function () {
-    var b = this.brick, q = this.q, s = this.stats;
-    var given = q.choices[b.choice];
-    var ok = b.choice === q.correctIndex;
+    var p = this.piece, q = this.q, s = this.stats, self = this;
+    var given = q.choices[p.choice];
+    var ok = p.choice === q.correctIndex;
     this.phase = 'feedback';
     this.feedbackStart = performance.now();
     VB.Sound.land();
 
-    var msg, cls, gained = 0, extra = '';
+    // La pièce se pose : en couleur si c'est juste, en pierre si c'est faux.
+    var overflow = false;
+    this.cells(p, p.x, p.y, p.o).forEach(function (c, i) {
+      if (c[1] < 0) { overflow = true; return; }
+      self.grid[c[1]][c[0]] = {
+        kind: ok ? 'block' : 'stone', color: p.color,
+        text: i === 0 ? given : '', tw: p.w
+      };
+    });
+
+    var gained = 0, extra = '';
     if (ok) {
       s.good++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
-      gained = G.pointsCorrect * s.level + b.dropBonus;
-      // La brique casse les pierres juste en dessous d'elle.
-      var below = b.y + 1;
-      if (below < this.rows) {
-        for (var c = b.x; c < b.x + this.w; c++) {
-          if (this.grid[below][c]) { this.grid[below][c] = null; this.burst(c, below, 'stone'); }
-        }
-      }
-      this.burst(b.x + this.w / 2 - 0.5, b.y, 'gold', 14);
-      if (s.streak % G.streakForCombo === 0 && this.hasStones()) {
-        this.clearBottomRow();
-        gained += G.comboBonus;
-        extra = '<div class="fb-extra">' + t('combo') + ' +' + G.comboBonus + '</div>';
-        VB.Sound.combo();
-      }
-      if (s.good % G.correctPerLevel === 0) {
-        s.level++;
-        extra += '<div class="fb-extra">' + t('levelUp', { n: s.level }) + '</div>';
-        VB.Sound.levelUp();
-      }
-      s.score += gained;
+      gained = G.pointsCorrect * s.level + p.dropBonus;
+      if (s.streak >= 3) gained += G.streakBonus * Math.min(s.streak - 2, 5);
+      this.burst(p.x + p.w / 2 - 0.5, p.y, 'gold', 12);
       VB.Sound.correct();
-      msg = '<div class="fb-title">' + t('good') + '</div><div class="fb-answer">' + esc(q.solution) + '</div>' +
-        '<div class="fb-points">+' + gained + '</div>' + extra;
-      cls = 'good';
-      this.el.brick.classList.add('shatter');
     } else {
       s.bad++; s.streak = 0;
-      s.score = Math.max(0, s.score + G.pointsWrong);
-      for (var k = b.x; k < b.x + this.w; k++) this.grid[b.y][k] = { text: k === b.x ? given : '' , w: this.w };
       s.mistakes.push({
         prompt: q.prompt, given: given, givenFull: q.format ? q.format(given) : given,
         solution: q.solution, explanation: q.explanation
       });
       VB.Sound.wrong();
-      msg = '<div class="fb-title">' + t('bad') + '</div><div class="fb-answer">' + esc(q.solution) + '</div>' +
-        '<div class="fb-points minus">' + G.pointsWrong + '</div>';
-      cls = 'bad';
-      this.el.brick.classList.add('petrify');
       this.el.board.classList.add('shake');
       var board = this.el.board;
       setTimeout(function () { board.classList.remove('shake'); }, 400);
     }
+
+    // Lignes pleines.
+    var full = [];
+    for (var r = 0; r < this.rows; r++) if (this.grid[r].every(Boolean)) full.push(r);
+    if (full.length) {
+      var pure = full.filter(function (row) { return self.grid[row].every(function (c) { return c.kind === 'block'; }); }).length;
+      var linePts = LINE_POINTS[Math.min(full.length, 4)] * s.level + pure * G.pureLineBonus;
+      gained += linePts;
+      s.lines += full.length;
+      extra = '<div class="fb-extra">' + t(full.length > 1 ? 'linesCleared' : 'lineCleared', { n: full.length }) +
+        ' +' + linePts + (pure ? ' · ' + t('pureLine') : '') + '</div>';
+      this.flashRows = full;
+      VB.Sound.combo();
+    }
+
+    if (ok && s.good % G.correctPerLevel === 0) {
+      s.level++;
+      extra += '<div class="fb-extra">' + t('levelUp', { n: s.level }) + '</div>';
+      VB.Sound.levelUp();
+    }
+
+    if (ok) s.score += gained;
+    else s.score = Math.max(0, s.score + G.pointsWrong + gained);
+
+    var shownPts = ok ? gained : G.pointsWrong + gained;
+    this.el.feedback.innerHTML =
+      '<div class="fb-title">' + t(ok ? 'good' : 'bad') + '</div>' +
+      '<div class="fb-answer">' + esc(q.solution) + '</div>' +
+      '<div class="fb-points' + (shownPts < 0 ? ' minus' : '') + '">' + (shownPts > 0 ? '+' : '') + shownPts + '</div>' + extra;
+    this.el.feedback.className = 'show ' + (ok ? 'good' : 'bad');
     s.count++;
-    this.el.feedback.innerHTML = msg;
-    this.el.feedback.className = 'show ' + cls;
-    this.el.ghost.style.display = 'none';
+    this.el.brick.style.display = 'none';
+    this.el.ghost.innerHTML = '';
+    this.renderStones();
     this.renderChoices(true);
     this.updateHud();
+    if (overflow) this.toppedOut = true;
+  };
+
+  Game.prototype.clearLines = function () {
+    var rows = this.flashRows || [];
+    this.flashRows = null;
+    if (!rows.length) return;
     var self = this;
-    setTimeout(function () { self.renderStones(); }, ok ? 180 : 250);
+    rows.forEach(function (r) { for (var c = 0; c < self.cols; c++) self.burst(c, r, self.grid[r][c].kind === 'block' ? 'gold' : 'stone', 1); });
+    this.grid = this.grid.filter(function (row, i) { return rows.indexOf(i) < 0; });
+    while (this.grid.length < this.rows) this.grid.unshift(new Array(this.cols).fill(null));
   };
 
   Game.prototype.endFeedback = function () {
     this.el.feedback.className = '';
-    this.el.brick.classList.remove('shatter', 'petrify');
+    this.clearLines();
     this.renderStones();
+    if (this.toppedOut) { this.finish('lose'); return; }
     if (G.questionsPerGame && this.stats.count >= G.questionsPerGame) { this.finish('win'); return; }
     this.nextQuestion();
     this.updateHud();
-  };
-
-  Game.prototype.hasStones = function () {
-    for (var r = 0; r < this.rows; r++) for (var c = 0; c < this.cols; c++) if (this.grid[r][c]) return true;
-    return false;
-  };
-
-  Game.prototype.clearBottomRow = function () {
-    // Retire la ligne la plus basse qui contient des pierres, et fait descendre tout ce qui est au-dessus.
-    var r = this.rows - 1;
-    while (r >= 0 && !this.grid[r].some(Boolean)) r--;
-    if (r < 0) return;
-    for (var c = 0; c < this.cols; c++) if (this.grid[r][c]) this.burst(c, r, 'stone');
-    this.grid.splice(r, 1);
-    this.grid.unshift(new Array(this.cols).fill(null));
   };
 
   Game.prototype.finish = function (reason) {
     this.phase = 'over';
     this.running = false;
     VB.Sound.over();
-    var s = this.stats;
-    var self = this;
+    var s = this.stats, self = this;
     setTimeout(function () {
       self.onEnd({
-        reason: reason, score: s.score, good: s.good, bad: s.bad, level: s.level,
+        reason: reason, score: s.score, good: s.good, bad: s.bad, level: s.level, lines: s.lines,
         bestStreak: s.bestStreak, count: s.count, mistakes: s.mistakes
       });
     }, reason === 'lose' ? 900 : 300);
@@ -262,6 +345,7 @@
       case 'left': this.move(-1); this.repeat = { dir: -1, t: -G.repeatDelay }; break;
       case 'right': this.move(1); this.repeat = { dir: 1, t: -G.repeatDelay }; break;
       case 'up': case 'a': this.cycle(1); break;
+      case 'c': this.rotate(); break;
       case 'down': this.step(); this.acc = 0; break;
       case 'b': this.hardDrop(); break;
       case 'start': this.pause(); break;
@@ -275,7 +359,6 @@
     var dt = Math.min(100, now - this.last);
     this.last = now;
     if (this.phase === 'falling') {
-      // Répétition automatique gauche / droite.
       var dir = VB.Input.isHeld('left') ? -1 : VB.Input.isHeld('right') ? 1 : 0;
       if (dir && dir === this.repeat.dir) {
         this.repeat.t += dt;
@@ -304,47 +387,59 @@
   };
 
   Game.prototype.renderChoices = function (reveal) {
-    var b = this.brick, q = this.q;
+    var p = this.piece, q = this.q;
     this.el.choices.innerHTML = q.choices.map(function (c, i) {
-      var cls = i === b.choice ? 'current' : '';
+      var cls = i === p.choice ? 'current' : '';
       if (reveal && i === q.correctIndex) cls += ' right';
-      if (reveal && i === b.choice && i !== q.correctIndex) cls += ' wrong';
+      if (reveal && i === p.choice && i !== q.correctIndex) cls += ' wrong';
       return '<li class="' + cls + '">' + esc(c) + '</li>';
     }).join('');
   };
 
+  function pieceHTML(p, cells, withText, text) {
+    var x0 = p.x, y0 = p.y, html = '';
+    cells.forEach(function (c, i) {
+      if (i < p.w) return;
+      html += '<div class="pc" style="--dx:' + (c[0] - x0) + ';--dy:' + (c[1] - y0) + '"></div>';
+    });
+    html += '<div class="pc bar" style="--dx:0;--dy:0;--w:' + p.w + '">' +
+      (withText ? '<span style="font-size:' + fontFor(text, p.w) + 'px">' + esc(text) + '</span>' : '') + '</div>';
+    return html;
+  }
+
   Game.prototype.renderBrick = function (instant) {
-    var b = this.brick, el = this.el.brick;
-    var text = this.q.choices[b.choice];
-    if (instant) { el.style.transition = 'none'; }
-    el.style.setProperty('--x', b.x);
-    el.style.setProperty('--y', b.y);
-    el.style.setProperty('--w', this.w);
-    var span = el.firstChild;
-    span.textContent = text;
-    span.style.fontSize = fontFor(text) + 'px';
-    el.style.display = 'flex';
+    var p = this.piece, el = this.el.brick;
+    var text = this.q.choices[p.choice];
+    if (instant) el.style.transition = 'none';
+    el.className = 'piece c-' + p.color;
+    el.style.setProperty('--x', p.x);
+    el.style.setProperty('--y', p.y);
+    el.innerHTML = pieceHTML(p, this.cells(p, p.x, p.y, p.o), true, text);
+    el.style.display = 'block';
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
-    // Fantôme : où la brique va tomber.
-    var g = this.el.ghost;
-    g.style.display = 'block';
-    g.style.setProperty('--x', b.x);
-    g.style.setProperty('--y', this.landingY());
-    g.style.setProperty('--w', this.w);
+    var g = this.el.ghost, ly = this.landingY();
+    g.style.setProperty('--x', p.x);
+    g.style.setProperty('--y', ly);
+    g.innerHTML = pieceHTML({ x: p.x, y: ly, w: p.w }, this.cells(p, p.x, ly, p.o), false);
   };
 
   Game.prototype.renderStones = function () {
     var html = '';
     for (var r = 0; r < this.rows; r++) {
+      var flash = this.flashRows && this.flashRows.indexOf(r) >= 0 ? ' flash' : '';
       for (var c = 0; c < this.cols; c++) {
         var s = this.grid[r][c];
         if (!s) continue;
-        html += '<div class="stone" style="--x:' + c + ';--y:' + r + '"></div>';
-        if (s.text) html += '<div class="stone-text" style="--x:' + c + ';--y:' + r + ';--w:' + s.w + '">' + esc(s.text) + '</div>';
+        html += '<div class="cell ' + (s.kind === 'stone' ? 'stone' : 'block c-' + s.color) + flash + '" style="--x:' + c + ';--y:' + r + '"></div>';
+      }
+      for (var k = 0; k < this.cols; k++) {
+        var cell = this.grid[r][k];
+        if (cell && cell.text) {
+          html += '<div class="cell-text ' + cell.kind + '" style="--x:' + k + ';--y:' + r + ';--w:' + cell.tw + '">' + esc(cell.text) + '</div>';
+        }
       }
     }
     this.el.stones.innerHTML = html;
-    if (this.phase !== 'falling') this.el.brick.style.display = 'none';
   };
 
   Game.prototype.burst = function (cx, cy, kind, n) {
@@ -370,9 +465,11 @@
     this.el.streak.textContent = s.streak;
     this.el.good.textContent = s.good;
     this.el.bad.textContent = s.bad;
+    if (this.el.lines) this.el.lines.textContent = s.lines;
     var total = G.questionsPerGame;
     this.el.count.textContent = Math.min(s.count + (this.phase === 'falling' ? 1 : 0), total || Infinity) + (total ? ' / ' + total : '');
   };
 
   VB.Game = Game;
+  VB.Game.SHAPES = SHAPES;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -59,7 +59,7 @@
           <div id="board">
             <div id="stones"></div>
             <div id="ghost"></div>
-            <div id="brick"><span></span></div>
+            <div id="brick" class="piece"></div>
             <div id="fx"></div>
           </div>
           <div id="feedback"></div>
@@ -75,10 +75,14 @@
             <div class="stat good"><div class="panel-label" data-i18n="correct"></div><div class="stat-value small" id="hud-good">0</div></div>
             <div class="stat bad"><div class="panel-label" data-i18n="wrong"></div><div class="stat-value small" id="hud-bad">0</div></div>
           </div>
-          <div class="stat"><div class="panel-label" data-i18n="question"></div><div class="stat-value small" id="hud-count">1</div></div>
+          <div class="stat-row">
+            <div class="stat"><div class="panel-label" data-i18n="lines"></div><div class="stat-value small" id="hud-lines">0</div></div>
+            <div class="stat"><div class="panel-label" data-i18n="question"></div><div class="stat-value small" id="hud-count">1</div></div>
+          </div>
           <div class="controls">
             <div><kbd>◀ ▶</kbd> <span data-i18n="ctlMove"></span></div>
             <div><kbd>▲</kbd> <kbd>A</kbd> <span data-i18n="ctlCycle"></span></div>
+            <div><kbd>C</kbd> <span data-i18n="ctlRotate"></span></div>
             <div><kbd>▼</kbd> <span data-i18n="ctlSoft"></span></div>
             <div><kbd>B</kbd> <span data-i18n="ctlDrop"></span></div>
             <div><kbd>P</kbd> <span data-i18n="ctlPause"></span></div>

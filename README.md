@@ -1,7 +1,7 @@
 # Verbalanche
 
-Jeu d'arcade éducatif : des briques tombent, chacune porte une forme verbale. Choisis la bonne
-réponse, pose la brique… et ne laisse pas la pile de pierres atteindre le haut !
+Jeu d'arcade éducatif de blocs qui tombent : chaque pièce porte une forme verbale. Choisis la bonne
+réponse, place la pièce, complète des lignes… et ne laisse pas la pile atteindre le haut !
 
 Fait pour une **borne d'arcade** (joystick + boutons branchés comme un clavier ou une manette),
 mais fonctionne aussi sur n'importe quel PC avec un navigateur récent. Aucune installation,
@@ -25,10 +25,11 @@ vocabulaire et les thèmes en anglais sont affichés « bientôt ».
 
 | Action | Clavier | Borne / manette |
 |---|---|---|
-| Déplacer la brique | ◀ ▶ | joystick |
-| Changer la réponse | ▲, Z, Espace, Ctrl, Entrée | bouton A |
+| Déplacer la pièce | ◀ ▶ | joystick |
+| Changer la réponse | ▲, Z, Ctrl, Entrée | bouton A |
+| Tourner la pièce | C, Espace, Maj | bouton C |
 | Accélérer la chute | ▼ | joystick bas |
-| Lâcher la brique | X, Alt, Maj, Retour arrière | bouton B |
+| Lâcher la pièce | X, Alt, Retour arrière | bouton B |
 | Pause / Start | P, Échap, 1, 5 | Start |
 | Couper le son | M | — |
 
@@ -38,10 +39,15 @@ l'encodeur de la borne.
 ## Règles
 
 - Une consigne apparaît : **sujet + verbe + temps** (ex. « que nous / finir / subjonctif présent »).
-- Une brique tombe avec une réponse ; change-la jusqu'à la bonne forme puis pose-la.
-- **Bonne réponse** : points (× niveau, + bonus si tu lâches la brique tôt), la brique casse les
-  pierres juste en dessous. 3 bonnes réponses d'affilée effacent la ligne du bas.
-- **Erreur** : −50 points, la brique devient une pierre.
+- Une pièce tombe. Elle a une forme variée (barre, crochet, chapeau, coupe, éclair…) et une barre
+  horizontale qui affiche une réponse : le texte reste toujours droit et lisible, même quand on
+  tourne la pièce (la rotation la retourne ou la met en miroir).
+- Change la réponse jusqu'à la bonne forme, place la pièce et pose-la.
+- **Bonne réponse** : points (× niveau, + bonus si tu lâches la pièce tôt, + bonus de série) ;
+  la pièce se pose en couleur.
+- **Erreur** : −50 points, la pièce se pose en pierre grise (la forme fautive reste barrée).
+- **Ligne pleine** : elle disparaît, comme dans un jeu de blocs classique (100 / 300 / 500 / 800 × niveau
+  pour 1 à 4 lignes), avec un bonus « ligne pure » si elle ne contient aucune pierre.
 - La vitesse augmente tous les 4 bonnes réponses. La partie s'arrête après 30 questions ou
   quand la pile atteint le haut.
 

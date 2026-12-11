@@ -107,9 +107,10 @@
       onPauseChange: function (paused) { if (paused) openPause(); else closePause(); }
     });
     state.game = game;
+    VB.currentGame = game; // utile pour le débogage dans la console
     $('overlay-pause').classList.remove('show');
     $('overlay-ready').classList.add('show');
-    $('stones').innerHTML = ''; $('brick').style.display = 'none'; $('ghost').style.display = 'none';
+    $('stones').innerHTML = ''; $('brick').style.display = 'none'; $('ghost').innerHTML = '';
     $('prompt').innerHTML = ''; $('choices').innerHTML = ''; $('feedback').className = '';
     var started = false;
     show('game', function (a) {
@@ -150,7 +151,7 @@
     var acc = answered ? Math.round((100 * r.good) / answered) : 0;
     $('over-stats').innerHTML = [
       [t('statsCorrect'), r.good, 'good'], [t('statsWrong'), r.bad, 'bad'], [t('statsAccuracy'), acc + ' %', ''],
-      [t('statsLevel'), r.level, ''], [t('statsStreak'), r.bestStreak, '']
+      [t('statsLevel'), r.level, ''], [t('statsLines'), r.lines || 0, ''], [t('statsStreak'), r.bestStreak, '']
     ].map(function (x) {
       return '<div class="over-stat ' + x[2] + '"><span>' + x[0] + '</span><strong>' + x[1] + '</strong></div>';
     }).join('');

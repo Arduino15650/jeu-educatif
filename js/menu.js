@@ -67,7 +67,7 @@
       case 'right': this.focus((this.index + 1) % n); return true;
       case 'up': this.focus(c >= n ? (this.index - 1 + n) % n : (this.index - c + n) % n); return true;
       case 'down': this.focus(c >= n ? (this.index + 1) % n : (this.index + c) % n); return true;
-      case 'a': case 'start': this.select(); return true;
+      case 'a': case 'c': case 'start': this.select(); return true;
       case 'b':
         if (this.opts.onBack) { if (VB.Sound) VB.Sound.back(); this.opts.onBack(); }
         return true;
