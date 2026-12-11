@@ -1,5 +1,5 @@
 /*
- * Verbalanche — moteur de conjugaison française.
+ * Chute Libre — moteur de conjugaison française.
  * Conjugue les verbes de VB.FR_VERBS à 11 temps de l'indicatif, du conditionnel et du subjonctif.
  * Personnes : 0 je, 1 tu, 2 il/elle, 3 nous, 4 vous, 5 ils/elles.
  */

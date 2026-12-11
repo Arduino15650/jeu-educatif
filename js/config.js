@@ -1,5 +1,5 @@
 /*
- * Verbalanche — réglages.
+ * Chute Libre — réglages.
  * Les touches sont des codes KeyboardEvent.code (https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code).
  * Adapter CONTROLS aux touches envoyées par l'encodeur de la borne d'arcade.
  */

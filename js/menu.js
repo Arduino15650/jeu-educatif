@@ -1,5 +1,5 @@
 /*
- * Verbalanche — menus navigables au joystick (et à la souris).
+ * Chute Libre — menus navigables au joystick (et à la souris).
  */
 (function (root) {
   'use strict';

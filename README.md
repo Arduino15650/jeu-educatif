@@ -1,4 +1,4 @@
-# Verbalanche
+# Chute Libre
 
 Jeu d'arcade éducatif de blocs qui tombent : chaque pièce porte une forme verbale. Choisis la bonne
 réponse, place la pièce, complète des lignes… et ne laisse pas la pile atteindre le haut !

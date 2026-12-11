@@ -1,5 +1,5 @@
 /*
- * Verbalanche — enchaînement des écrans :
+ * Chute Libre — enchaînement des écrans :
  * accueil → langue → thème → niveau → partie → score → révision des erreurs.
  */
 (function (root) {
@@ -26,7 +26,7 @@
     state.handler = handler;
   }
 
-  function bestKey() { return 'verbalanche.best.' + (state.theme ? state.theme.id : '') + '.' + (state.level || ''); }
+  function bestKey() { return 'chutelibre.best.' + (state.theme ? state.theme.id : '') + '.' + (state.level || ''); }
   function readBest(key) { try { return parseInt(localStorage.getItem(key), 10) || 0; } catch (e) { return 0; } }
   function writeBest(key, v) { try { localStorage.setItem(key, String(v)); } catch (e) { /* stockage indisponible */ } }
   function overallBest() {
@@ -34,7 +34,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && k.indexOf('verbalanche.best.') === 0) best = Math.max(best, readBest(k));
+        if (k && k.indexOf('chutelibre.best.') === 0) best = Math.max(best, readBest(k));
       }
     } catch (e) { /* ignore */ }
     return best;

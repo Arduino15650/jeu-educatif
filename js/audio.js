@@ -1,5 +1,5 @@
 /*
- * Verbalanche — petits sons synthétisés (aucun fichier audio nécessaire).
+ * Chute Libre — petits sons synthétisés (aucun fichier audio nécessaire).
  */
 (function (root) {
   'use strict';

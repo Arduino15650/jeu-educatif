@@ -1,5 +1,5 @@
 /*
- * Verbalanche — registre des thèmes.
+ * Chute Libre — registre des thèmes.
  *
  * Un thème est un objet :
  *   {

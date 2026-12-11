@@ -1,5 +1,5 @@
 /*
- * Verbalanche — textes de l'interface (français / anglais).
+ * Chute Libre — textes de l'interface (français / anglais).
  */
 (function (root) {
   'use strict';

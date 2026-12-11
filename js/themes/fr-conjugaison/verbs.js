@@ -1,5 +1,5 @@
 /*
- * Verbalanche — données des verbes français.
+ * Chute Libre — données des verbes français.
  *
  * Champs :
  *   inf     infinitif
