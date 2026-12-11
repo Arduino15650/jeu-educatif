@@ -15,7 +15,7 @@ aucun accès Internet nécessaire.
 
 ## Déroulement
 
-Accueil → choix de la langue (FR / EN) → choix du thème → niveau (Collège / Lycée) → partie
+Accueil → choix de la langue (FR / EN) → choix du thème → niveau (Débutant, Intermédiaire, Avancé, Expert) → partie
 → score total → révision des erreurs (bonne réponse + explication de la règle).
 
 Étape 1 : seul le thème **Conjugaison (français)** est jouable. Orthographe, grammaire, syntaxe,
@@ -53,7 +53,11 @@ l'encodeur de la borne.
 - 11 temps : présent, imparfait, passé simple, futur simple, conditionnel présent,
   subjonctif présent, passé composé, plus-que-parfait, futur antérieur, conditionnel passé,
   subjonctif passé.
-- Niveau **Collège** : 9 temps, passé simple aux 3es personnes. Niveau **Lycée** : tout.
+- 4 niveaux :
+  - **Débutant** : présent, imparfait, futur, passé composé ; verbes courants (1er et 2e groupes, être, avoir, aller, faire).
+  - **Intermédiaire** : + conditionnel présent, plus-que-parfait, passé simple (il/ils) ; + verbes en -cer, -ger, -ier et irréguliers fréquents. Départ plus rapide.
+  - **Avancé** : + subjonctif présent, futur antérieur, passé simple à toutes les personnes ; tous les verbes.
+  - **Expert** : les 11 temps, 70 % de verbes irréguliers ou piégeux, départ rapide (et plus de points).
 - Accord du participe passé avec être (« elles sont allées »).
 - Les fausses réponses reprennent les erreurs fréquentes : oubli de la cédille, « nous étudions »
   pour « étudiions », futur/conditionnel, « il a finit », « je voirai », mauvais auxiliaire…

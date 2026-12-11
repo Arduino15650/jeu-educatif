@@ -196,7 +196,7 @@ C.TENSES.forEach(function (t) {
 
 // Le générateur de questions : la bonne réponse est toujours unique parmi les choix.
 var theme = globalThis.VB.Themes.get('fr-conjugaison');
-['college', 'lycee'].forEach(function (level) {
+['debutant', 'intermediaire', 'avance', 'expert'].forEach(function (level) {
   var gen = theme.createGenerator({ level: level });
   for (var i = 0; i < 3000; i++) {
     var q = gen.next();

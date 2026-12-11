@@ -89,9 +89,11 @@
     var th = state.theme;
     if (!th.levels || !th.levels.length) { state.level = null; goGame(); return; }
     var items = th.levels.map(function (lv) {
-      return { label: lv.label, sub: lv.description, onSelect: function () { state.level = lv.id; goGame(); } };
+      return { label: lv.label, sub: lv.description, onSelect: function () { state.level = lv.id; state.startLevel = lv.startLevel || 1; goGame(); } };
     });
     var m = new VB.Menu($('menu-level'), items, { cols: items.length, onBack: goTheme });
+    var prev = th.levels.map(function (l) { return l.id; }).indexOf(state.level);
+    if (prev >= 0) m.focus(prev, true);
     menuScreen('level', m);
   }
 
@@ -100,6 +102,7 @@
     var gen = state.theme.createGenerator({ level: state.level });
     var game = new VB.Game({
       generator: gen,
+      startLevel: state.startLevel || 1,
       onEnd: function (result) { state.result = result; goOver(); },
       onPauseChange: function (paused) { if (paused) openPause(); else closePause(); }
     });

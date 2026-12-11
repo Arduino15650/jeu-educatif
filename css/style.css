@@ -70,6 +70,8 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
 .menu-row { grid-template-columns: repeat(var(--cols), minmax(260px, 340px)); }
 .menu-grid { grid-template-columns: repeat(var(--cols), 330px); }
 .menu-col { grid-template-columns: 340px; }
+#menu-level { grid-template-columns: repeat(var(--cols), 280px); }
+#menu-level .menu-item { min-height: 170px; justify-content: flex-start; }
 .menu-item {
   font: inherit; color: var(--ink); text-align: left;
   background: var(--panel); border: 3px solid var(--line); border-radius: 16px;

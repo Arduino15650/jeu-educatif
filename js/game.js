@@ -33,7 +33,7 @@
     this.cols = G.cols; this.rows = G.rows; this.w = G.brickWidth;
     this.grid = [];
     for (var r = 0; r < this.rows; r++) { this.grid.push(new Array(this.cols).fill(null)); }
-    this.stats = { score: 0, level: 1, good: 0, bad: 0, streak: 0, bestStreak: 0, count: 0, mistakes: [] };
+    this.stats = { score: 0, level: opts.startLevel || 1, good: 0, bad: 0, streak: 0, bestStreak: 0, count: 0, mistakes: [] };
     this.phase = 'idle';
     this.acc = 0;
     this.last = 0;
