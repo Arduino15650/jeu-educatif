@@ -26,7 +26,7 @@
     var b = v.b;
     if (b === 'be') return 'being';
     if (/ie$/.test(b)) return b.slice(0, -2) + 'ying';
-    if (/[^aeiouy]e$/.test(b) && b !== 'be') return b.slice(0, -1) + 'ing';
+    if ((/[^aeiouy]e$/.test(b) || /ue$/.test(b)) && b !== 'be') return b.slice(0, -1) + 'ing'; // argue → arguing
     if (v.dbl) return b + b.charAt(b.length - 1) + 'ing';
     return b + 'ing';
   }
@@ -195,7 +195,7 @@
     if (/Continuous/.test(tenseId)) {
       if (/ying$/.test(ingForm(v)) && /ie$/.test(v.b)) L.push('-ie becomes -ying: ' + ingForm(v) + '.');
       else if (v.dbl) L.push('Short verb ending in consonant-vowel-consonant: double the last letter (' + ingForm(v) + ').');
-      else if (/[^aeiouy]e$/.test(v.b) && v.b !== 'be') L.push('Drop the final e before -ing: ' + ingForm(v) + '.');
+      else if ((/[^aeiouy]e$/.test(v.b) || /ue$/.test(v.b)) && v.b !== 'be') L.push('Drop the final e before -ing: ' + ingForm(v) + '.');
     }
     if (['presentPerfect', 'pastPerfect', 'futurePerfect', 'conditionalPerfect'].indexOf(tenseId) >= 0) {
       if (v.irr) L.push('Irregular verb: ' + forms(v) + '. The past participle is ' + pp(v) + '.');

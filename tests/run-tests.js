@@ -239,6 +239,14 @@ var theme = globalThis.VB.Themes.get('fr-conjugaison');
 var E = globalThis.VB.EnConj;
 // [verbe, temps, I, you, he, she, we, they]
 var EN_TABLES = [
+  ['argue', 'presentContinuous', 'am arguing', 'are arguing', 'is arguing', 'is arguing', 'are arguing', 'are arguing'],
+  ['prefer', 'pastSimple', 'preferred', 'preferred', 'preferred', 'preferred', 'preferred', 'preferred'],
+  ['visit', 'pastSimple', 'visited', 'visited', 'visited', 'visited', 'visited', 'visited'],
+  ['agree', 'presentContinuous', 'am agreeing', 'are agreeing', 'is agreeing', 'is agreeing', 'are agreeing', 'are agreeing'],
+  ['tie', 'presentContinuous', 'am tying', 'are tying', 'is tying', 'is tying', 'are tying', 'are tying'],
+  ['undo', 'presentSimple', 'undo', 'undo', 'undoes', 'undoes', 'undo', 'undo'],
+  ['forbid', 'presentPerfect', 'have forbidden', 'have forbidden', 'has forbidden', 'has forbidden', 'have forbidden', 'have forbidden'],
+  ['obey', 'pastSimple', 'obeyed', 'obeyed', 'obeyed', 'obeyed', 'obeyed', 'obeyed'],
   ['be', 'presentSimple', 'am', 'are', 'is', 'is', 'are', 'are'],
   ['be', 'pastSimple', 'was', 'were', 'was', 'was', 'were', 'were'],
   ['go', 'presentSimple', 'go', 'go', 'goes', 'goes', 'go', 'go'],
