@@ -1,0 +1,144 @@
+/*
+ * Verbalanche — textes de l'interface (français / anglais).
+ */
+(function (root) {
+  'use strict';
+  var VB = (root.VB = root.VB || {});
+
+  var STRINGS = {
+    fr: {
+      tagline: 'Fais tomber la bonne forme !',
+      pressStart: 'Appuie sur A ou START',
+      best: 'Record : {score}',
+      chooseLang: 'Choisis ta langue',
+      chooseTheme: 'Choisis un thème',
+      chooseLevel: 'Choisis ton niveau',
+      menuHint: '◀ ▶ ▲ ▼ pour choisir · A pour valider · B pour revenir',
+      soon: 'Bientôt',
+      soonToast: 'Ce thème arrive bientôt !',
+      conjugate: 'Conjugue',
+      answers: 'Réponses',
+      cycleHint: '▲ ou A : changer de réponse',
+      score: 'Score',
+      level: 'Niveau',
+      streak: 'Série',
+      correct: 'Justes',
+      wrong: 'Fautes',
+      question: 'Question',
+      ctlMove: 'déplacer',
+      ctlCycle: 'changer la réponse',
+      ctlSoft: 'accélérer',
+      ctlDrop: 'lâcher',
+      ctlPause: 'pause',
+      readyTitle: 'Comment jouer',
+      readyText1: 'Une consigne apparaît à gauche : sujet, verbe et temps.',
+      readyText2: 'Une brique tombe. Change la réponse affichée (▲ ou A) jusqu’à la bonne forme, puis pose-la (▼ ou B).',
+      readyText3: 'Bonne réponse : la brique casse les pierres en dessous. Erreur : elle se change en pierre. Ne laisse pas la pile atteindre le haut !',
+      pause: 'Pause',
+      resume: 'Continuer',
+      quit: 'Quitter la partie',
+      good: 'Bravo !',
+      bad: 'Raté ! C’était :',
+      combo: 'Combo ! Ligne effacée',
+      levelUp: 'Niveau {n} !',
+      overTitleWin: 'Manche terminée !',
+      overTitleLose: 'La pile a débordé !',
+      finalScore: 'Score total',
+      newRecord: 'Nouveau record !',
+      statsCorrect: 'Bonnes réponses',
+      statsWrong: 'Erreurs',
+      statsAccuracy: 'Précision',
+      statsLevel: 'Niveau atteint',
+      statsStreak: 'Meilleure série',
+      reviewBtn: 'Revoir mes erreurs',
+      replay: 'Rejouer',
+      menu: 'Menu',
+      reviewTitle: 'Révision des erreurs',
+      reviewHint: '▲ ▼ pour faire défiler · B pour revenir',
+      noMistakes: 'Aucune erreur : parfait !',
+      yourAnswer: 'Ta réponse',
+      rightAnswer: 'Bonne réponse',
+      rule: 'La règle'
+    },
+    en: {
+      tagline: 'Drop the right form!',
+      pressStart: 'Press A or START',
+      best: 'High score: {score}',
+      chooseLang: 'Choose your language',
+      chooseTheme: 'Choose a topic',
+      chooseLevel: 'Choose your level',
+      menuHint: '◀ ▶ ▲ ▼ to choose · A to confirm · B to go back',
+      soon: 'Coming soon',
+      soonToast: 'This topic is coming soon!',
+      conjugate: 'Conjugate',
+      answers: 'Answers',
+      cycleHint: '▲ or A: change answer',
+      score: 'Score',
+      level: 'Level',
+      streak: 'Streak',
+      correct: 'Right',
+      wrong: 'Wrong',
+      question: 'Question',
+      ctlMove: 'move',
+      ctlCycle: 'change answer',
+      ctlSoft: 'speed up',
+      ctlDrop: 'drop',
+      ctlPause: 'pause',
+      readyTitle: 'How to play',
+      readyText1: 'A prompt appears on the left.',
+      readyText2: 'A block falls. Change its answer (▲ or A) to the right one, then drop it (▼ or B).',
+      readyText3: 'Right answer: the block breaks the stones below. Wrong: it turns to stone. Don’t let the pile reach the top!',
+      pause: 'Paused',
+      resume: 'Resume',
+      quit: 'Quit game',
+      good: 'Well done!',
+      bad: 'Missed! It was:',
+      combo: 'Combo! Row cleared',
+      levelUp: 'Level {n}!',
+      overTitleWin: 'Round complete!',
+      overTitleLose: 'The pile overflowed!',
+      finalScore: 'Total score',
+      newRecord: 'New high score!',
+      statsCorrect: 'Right answers',
+      statsWrong: 'Mistakes',
+      statsAccuracy: 'Accuracy',
+      statsLevel: 'Level reached',
+      statsStreak: 'Best streak',
+      reviewBtn: 'Review my mistakes',
+      replay: 'Play again',
+      menu: 'Menu',
+      reviewTitle: 'Mistake review',
+      reviewHint: '▲ ▼ to scroll · B to go back',
+      noMistakes: 'No mistakes: perfect!',
+      yourAnswer: 'Your answer',
+      rightAnswer: 'Right answer',
+      rule: 'The rule'
+    }
+  };
+
+  var current = 'fr';
+
+  VB.I18n = {
+    LANGS: [
+      { id: 'fr', label: 'Français', flag: 'FR' },
+      { id: 'en', label: 'English', flag: 'EN' }
+    ],
+    set: function (lang) {
+      current = STRINGS[lang] ? lang : 'fr';
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = current;
+        VB.I18n.apply(document);
+      }
+    },
+    get lang() { return current; },
+    t: function (key, vars) {
+      var s = (STRINGS[current] && STRINGS[current][key]) || STRINGS.fr[key] || key;
+      if (vars) Object.keys(vars).forEach(function (k) { s = s.replace('{' + k + '}', vars[k]); });
+      return s;
+    },
+    apply: function (scope) {
+      var els = scope.querySelectorAll('[data-i18n]');
+      for (var i = 0; i < els.length; i++) els[i].textContent = VB.I18n.t(els[i].getAttribute('data-i18n'));
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

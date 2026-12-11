@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verbalanche</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+
+      <!-- Accueil -->
+      <section class="screen" id="screen-home">
+        <div class="home-rain" aria-hidden="true"></div>
+        <h1 class="logo"><span>VERB</span><span>ALANCHE</span></h1>
+        <p class="tagline" data-i18n="tagline"></p>
+        <p class="press-start blink" data-i18n="pressStart"></p>
+        <p class="best" id="home-best"></p>
+      </section>
+
+      <!-- Choix de la langue -->
+      <section class="screen" id="screen-lang">
+        <h2 class="screen-title" data-i18n="chooseLang"></h2>
+        <div class="menu menu-row" id="menu-lang"></div>
+        <p class="hint" data-i18n="menuHint"></p>
+      </section>
+
+      <!-- Choix du thème -->
+      <section class="screen" id="screen-theme">
+        <h2 class="screen-title" data-i18n="chooseTheme"></h2>
+        <div class="menu menu-grid" id="menu-theme"></div>
+        <p class="toast" id="theme-toast"></p>
+        <p class="hint" data-i18n="menuHint"></p>
+      </section>
+
+      <!-- Choix du niveau -->
+      <section class="screen" id="screen-level">
+        <h2 class="screen-title" data-i18n="chooseLevel"></h2>
+        <div class="menu menu-row" id="menu-level"></div>
+        <p class="hint" data-i18n="menuHint"></p>
+      </section>
+
+      <!-- Partie -->
+      <section class="screen" id="screen-game">
+        <aside class="panel panel-left">
+          <div class="prompt-card">
+            <div class="prompt-title" data-i18n="conjugate"></div>
+            <div id="prompt"></div>
+          </div>
+          <div class="choices-card">
+            <div class="panel-label" data-i18n="answers"></div>
+            <ol id="choices"></ol>
+            <div class="choices-hint" data-i18n="cycleHint"></div>
+          </div>
+        </aside>
+
+        <div class="board-wrap">
+          <div id="board">
+            <div id="stones"></div>
+            <div id="ghost"></div>
+            <div id="brick"><span></span></div>
+            <div id="fx"></div>
+          </div>
+          <div id="feedback"></div>
+        </div>
+
+        <aside class="panel panel-right">
+          <div class="stat"><div class="panel-label" data-i18n="score"></div><div class="stat-value" id="hud-score">0</div></div>
+          <div class="stat-row">
+            <div class="stat"><div class="panel-label" data-i18n="level"></div><div class="stat-value small" id="hud-level">1</div></div>
+            <div class="stat"><div class="panel-label" data-i18n="streak"></div><div class="stat-value small" id="hud-streak">0</div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat good"><div class="panel-label" data-i18n="correct"></div><div class="stat-value small" id="hud-good">0</div></div>
+            <div class="stat bad"><div class="panel-label" data-i18n="wrong"></div><div class="stat-value small" id="hud-bad">0</div></div>
+          </div>
+          <div class="stat"><div class="panel-label" data-i18n="question"></div><div class="stat-value small" id="hud-count">1</div></div>
+          <div class="controls">
+            <div><kbd>◀ ▶</kbd> <span data-i18n="ctlMove"></span></div>
+            <div><kbd>▲</kbd> <kbd>A</kbd> <span data-i18n="ctlCycle"></span></div>
+            <div><kbd>▼</kbd> <span data-i18n="ctlSoft"></span></div>
+            <div><kbd>B</kbd> <span data-i18n="ctlDrop"></span></div>
+            <div><kbd>P</kbd> <span data-i18n="ctlPause"></span></div>
+          </div>
+        </aside>
+
+        <div class="overlay" id="overlay-ready">
+          <div class="overlay-box">
+            <h2 data-i18n="readyTitle"></h2>
+            <p data-i18n="readyText1"></p>
+            <p data-i18n="readyText2"></p>
+            <p data-i18n="readyText3"></p>
+            <p class="press-start blink" data-i18n="pressStart"></p>
+          </div>
+        </div>
+
+        <div class="overlay" id="overlay-pause">
+          <div class="overlay-box">
+            <h2 data-i18n="pause"></h2>
+            <div class="menu menu-col" id="menu-pause"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fin de partie -->
+      <section class="screen" id="screen-over">
+        <h2 class="screen-title" id="over-title"></h2>
+        <div class="final-score"><span data-i18n="finalScore"></span><strong id="over-score">0</strong></div>
+        <p class="record" id="over-record"></p>
+        <div class="over-stats" id="over-stats"></div>
+        <div class="menu menu-row" id="menu-over"></div>
+      </section>
+
+      <!-- Révision des erreurs -->
+      <section class="screen" id="screen-review">
+        <h2 class="screen-title" data-i18n="reviewTitle"></h2>
+        <div class="review-list" id="review-list"></div>
+        <p class="hint" data-i18n="reviewHint"></p>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Moteur -->
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <!-- Thèmes : ajouter ici les nouveaux thèmes -->
+  <script src="js/themes/registry.js"></script>
+  <script src="js/themes/fr-conjugaison/verbs.js"></script>
+  <script src="js/themes/fr-conjugaison/engine.js"></script>
+  <script src="js/themes/fr-conjugaison/theme.js"></script>
+  <!-- Jeu -->
+  <script src="js/menu.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

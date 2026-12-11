@@ -1,0 +1,56 @@
+/*
+ * Verbalanche — réglages.
+ * Les touches sont des codes KeyboardEvent.code (https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code).
+ * Adapter CONTROLS aux touches envoyées par l'encodeur de la borne d'arcade.
+ */
+(function (root) {
+  'use strict';
+  var VB = (root.VB = root.VB || {});
+
+  VB.CONFIG = {
+    // Clavier : action -> liste de touches.
+    // Valeurs par défaut compatibles avec les encodeurs d'arcade courants (type MAME : Ctrl, Alt, Espace, 1, 5).
+    CONTROLS: {
+      left: ['ArrowLeft', 'KeyA', 'KeyQ'],
+      right: ['ArrowRight', 'KeyD'],
+      up: ['ArrowUp', 'KeyW'],
+      down: ['ArrowDown', 'KeyS'],
+      // Bouton A : changer de réponse dans la brique / valider dans les menus
+      a: ['KeyZ', 'Space', 'ControlLeft', 'ControlRight', 'Enter', 'NumpadEnter'],
+      // Bouton B : lâcher la brique / retour dans les menus
+      b: ['KeyX', 'AltLeft', 'AltRight', 'ShiftLeft', 'Backspace'],
+      // Start : commencer / pause
+      start: ['Digit1', 'KeyP', 'Escape', 'Digit5'],
+      mute: ['KeyM']
+    },
+
+    // Manette (Gamepad API) : numéros de boutons « standard mapping ».
+    GAMEPAD: {
+      a: [0, 2],
+      b: [1, 3],
+      start: [9, 8],
+      up: [12], down: [13], left: [14], right: [15],
+      axisThreshold: 0.5
+    },
+
+    GAME: {
+      cols: 10,               // largeur du plateau (cases)
+      rows: 14,               // hauteur du plateau (cases)
+      brickWidth: 4,          // largeur d'une brique (cases)
+      questionsPerGame: 30,   // la partie s'arrête après ce nombre de questions (0 = illimité)
+      startInterval: 900,     // ms entre deux pas de chute au niveau 1
+      speedFactor: 0.86,      // multiplicateur de l'intervalle à chaque niveau
+      minInterval: 110,
+      correctPerLevel: 4,     // bonnes réponses pour passer au niveau suivant
+      softDropFactor: 10,     // ▼ fait tomber la brique N fois plus vite
+      pointsCorrect: 100,     // × niveau
+      pointsWrong: -50,
+      dropBonusPerRow: 3,     // bonus par case quand on lâche la brique (B)
+      streakForCombo: 3,      // série de bonnes réponses qui efface la ligne du bas
+      comboBonus: 250,
+      feedbackMs: 1100,       // durée de l'affichage « juste / faux »
+      repeatDelay: 170,       // répétition automatique ◀ ▶ (ms)
+      repeatRate: 55
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

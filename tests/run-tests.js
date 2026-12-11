@@ -1,0 +1,218 @@
+/*
+ * Tests des conjugaisons : compare le moteur à des tableaux de référence écrits à la main
+ * (formes du Bescherelle, orthographe traditionnelle).
+ * Lancer : node tests/run-tests.js
+ */
+'use strict';
+globalThis.window = globalThis;
+require('../js/themes/registry.js');
+require('../js/themes/fr-conjugaison/verbs.js');
+require('../js/themes/fr-conjugaison/engine.js');
+require('../js/themes/fr-conjugaison/theme.js');
+
+var C = globalThis.VB.FrConj;
+var fails = 0, checks = 0;
+
+function eq(actual, expected, label) {
+  checks++;
+  if (actual !== expected) {
+    fails++;
+    console.log('ÉCHEC  ' + label + ' : obtenu « ' + actual + ' », attendu « ' + expected + ' »');
+  }
+}
+
+// Tableaux complets : [verbe, temps, je, tu, il, nous, vous, ils]
+var TABLES = [
+  ['parler', 'present', 'parle', 'parles', 'parle', 'parlons', 'parlez', 'parlent'],
+  ['parler', 'imparfait', 'parlais', 'parlais', 'parlait', 'parlions', 'parliez', 'parlaient'],
+  ['parler', 'passeSimple', 'parlai', 'parlas', 'parla', 'parlâmes', 'parlâtes', 'parlèrent'],
+  ['parler', 'futur', 'parlerai', 'parleras', 'parlera', 'parlerons', 'parlerez', 'parleront'],
+  ['parler', 'conditionnel', 'parlerais', 'parlerais', 'parlerait', 'parlerions', 'parleriez', 'parleraient'],
+  ['parler', 'subjonctif', 'parle', 'parles', 'parle', 'parlions', 'parliez', 'parlent'],
+  ['parler', 'passeCompose', 'ai parlé', 'as parlé', 'a parlé', 'avons parlé', 'avez parlé', 'ont parlé'],
+  ['parler', 'plusQueParfait', 'avais parlé', 'avais parlé', 'avait parlé', 'avions parlé', 'aviez parlé', 'avaient parlé'],
+  ['parler', 'futurAnterieur', 'aurai parlé', 'auras parlé', 'aura parlé', 'aurons parlé', 'aurez parlé', 'auront parlé'],
+  ['parler', 'conditionnelPasse', 'aurais parlé', 'aurais parlé', 'aurait parlé', 'aurions parlé', 'auriez parlé', 'auraient parlé'],
+  ['parler', 'subjonctifPasse', 'aie parlé', 'aies parlé', 'ait parlé', 'ayons parlé', 'ayez parlé', 'aient parlé'],
+
+  ['manger', 'present', 'mange', 'manges', 'mange', 'mangeons', 'mangez', 'mangent'],
+  ['manger', 'imparfait', 'mangeais', 'mangeais', 'mangeait', 'mangions', 'mangiez', 'mangeaient'],
+  ['manger', 'passeSimple', 'mangeai', 'mangeas', 'mangea', 'mangeâmes', 'mangeâtes', 'mangèrent'],
+  ['manger', 'futur', 'mangerai', 'mangeras', 'mangera', 'mangerons', 'mangerez', 'mangeront'],
+  ['manger', 'subjonctif', 'mange', 'manges', 'mange', 'mangions', 'mangiez', 'mangent'],
+  ['commencer', 'present', 'commence', 'commences', 'commence', 'commençons', 'commencez', 'commencent'],
+  ['commencer', 'imparfait', 'commençais', 'commençais', 'commençait', 'commencions', 'commenciez', 'commençaient'],
+  ['commencer', 'passeSimple', 'commençai', 'commenças', 'commença', 'commençâmes', 'commençâtes', 'commencèrent'],
+  ['commencer', 'subjonctif', 'commence', 'commences', 'commence', 'commencions', 'commenciez', 'commencent'],
+  ['étudier', 'imparfait', 'étudiais', 'étudiais', 'étudiait', 'étudiions', 'étudiiez', 'étudiaient'],
+  ['étudier', 'subjonctif', 'étudie', 'étudies', 'étudie', 'étudiions', 'étudiiez', 'étudient'],
+  ['appeler', 'present', 'appelle', 'appelles', 'appelle', 'appelons', 'appelez', 'appellent'],
+  ['appeler', 'futur', 'appellerai', 'appelleras', 'appellera', 'appellerons', 'appellerez', 'appelleront'],
+  ['appeler', 'imparfait', 'appelais', 'appelais', 'appelait', 'appelions', 'appeliez', 'appelaient'],
+  ['appeler', 'subjonctif', 'appelle', 'appelles', 'appelle', 'appelions', 'appeliez', 'appellent'],
+  ['jeter', 'present', 'jette', 'jettes', 'jette', 'jetons', 'jetez', 'jettent'],
+  ['jeter', 'conditionnel', 'jetterais', 'jetterais', 'jetterait', 'jetterions', 'jetteriez', 'jetteraient'],
+  ['acheter', 'present', 'achète', 'achètes', 'achète', 'achetons', 'achetez', 'achètent'],
+  ['acheter', 'futur', 'achèterai', 'achèteras', 'achètera', 'achèterons', 'achèterez', 'achèteront'],
+  ['acheter', 'passeSimple', 'achetai', 'achetas', 'acheta', 'achetâmes', 'achetâtes', 'achetèrent'],
+  ['lever', 'present', 'lève', 'lèves', 'lève', 'levons', 'levez', 'lèvent'],
+  ['nettoyer', 'present', 'nettoie', 'nettoies', 'nettoie', 'nettoyons', 'nettoyez', 'nettoient'],
+  ['nettoyer', 'futur', 'nettoierai', 'nettoieras', 'nettoiera', 'nettoierons', 'nettoierez', 'nettoieront'],
+  ['nettoyer', 'subjonctif', 'nettoie', 'nettoies', 'nettoie', 'nettoyions', 'nettoyiez', 'nettoient'],
+  ['envoyer', 'present', 'envoie', 'envoies', 'envoie', 'envoyons', 'envoyez', 'envoient'],
+  ['envoyer', 'futur', 'enverrai', 'enverras', 'enverra', 'enverrons', 'enverrez', 'enverront'],
+  ['envoyer', 'conditionnel', 'enverrais', 'enverrais', 'enverrait', 'enverrions', 'enverriez', 'enverraient'],
+  ['envoyer', 'imparfait', 'envoyais', 'envoyais', 'envoyait', 'envoyions', 'envoyiez', 'envoyaient'],
+
+  ['finir', 'present', 'finis', 'finis', 'finit', 'finissons', 'finissez', 'finissent'],
+  ['finir', 'imparfait', 'finissais', 'finissais', 'finissait', 'finissions', 'finissiez', 'finissaient'],
+  ['finir', 'passeSimple', 'finis', 'finis', 'finit', 'finîmes', 'finîtes', 'finirent'],
+  ['finir', 'futur', 'finirai', 'finiras', 'finira', 'finirons', 'finirez', 'finiront'],
+  ['finir', 'subjonctif', 'finisse', 'finisses', 'finisse', 'finissions', 'finissiez', 'finissent'],
+  ['finir', 'passeCompose', 'ai fini', 'as fini', 'a fini', 'avons fini', 'avez fini', 'ont fini'],
+  ['obéir', 'present', 'obéis', 'obéis', 'obéit', 'obéissons', 'obéissez', 'obéissent'],
+
+  ['être', 'present', 'suis', 'es', 'est', 'sommes', 'êtes', 'sont'],
+  ['être', 'imparfait', 'étais', 'étais', 'était', 'étions', 'étiez', 'étaient'],
+  ['être', 'passeSimple', 'fus', 'fus', 'fut', 'fûmes', 'fûtes', 'furent'],
+  ['être', 'futur', 'serai', 'seras', 'sera', 'serons', 'serez', 'seront'],
+  ['être', 'conditionnel', 'serais', 'serais', 'serait', 'serions', 'seriez', 'seraient'],
+  ['être', 'subjonctif', 'sois', 'sois', 'soit', 'soyons', 'soyez', 'soient'],
+  ['être', 'passeCompose', 'ai été', 'as été', 'a été', 'avons été', 'avez été', 'ont été'],
+  ['avoir', 'present', 'ai', 'as', 'a', 'avons', 'avez', 'ont'],
+  ['avoir', 'imparfait', 'avais', 'avais', 'avait', 'avions', 'aviez', 'avaient'],
+  ['avoir', 'passeSimple', 'eus', 'eus', 'eut', 'eûmes', 'eûtes', 'eurent'],
+  ['avoir', 'futur', 'aurai', 'auras', 'aura', 'aurons', 'aurez', 'auront'],
+  ['avoir', 'subjonctif', 'aie', 'aies', 'ait', 'ayons', 'ayez', 'aient'],
+  ['avoir', 'passeCompose', 'ai eu', 'as eu', 'a eu', 'avons eu', 'avez eu', 'ont eu'],
+  ['aller', 'present', 'vais', 'vas', 'va', 'allons', 'allez', 'vont'],
+  ['aller', 'imparfait', 'allais', 'allais', 'allait', 'allions', 'alliez', 'allaient'],
+  ['aller', 'passeSimple', 'allai', 'allas', 'alla', 'allâmes', 'allâtes', 'allèrent'],
+  ['aller', 'futur', 'irai', 'iras', 'ira', 'irons', 'irez', 'iront'],
+  ['aller', 'conditionnel', 'irais', 'irais', 'irait', 'irions', 'iriez', 'iraient'],
+  ['aller', 'subjonctif', 'aille', 'ailles', 'aille', 'allions', 'alliez', 'aillent'],
+  ['aller', 'passeCompose', 'suis allé', 'es allé', 'est allé', 'sommes allés', 'êtes allés', 'sont allés'],
+  ['aller', 'plusQueParfait', 'étais allé', 'étais allé', 'était allé', 'étions allés', 'étiez allés', 'étaient allés'],
+  ['aller', 'subjonctifPasse', 'sois allé', 'sois allé', 'soit allé', 'soyons allés', 'soyez allés', 'soient allés'],
+  ['faire', 'present', 'fais', 'fais', 'fait', 'faisons', 'faites', 'font'],
+  ['faire', 'imparfait', 'faisais', 'faisais', 'faisait', 'faisions', 'faisiez', 'faisaient'],
+  ['faire', 'passeSimple', 'fis', 'fis', 'fit', 'fîmes', 'fîtes', 'firent'],
+  ['faire', 'futur', 'ferai', 'feras', 'fera', 'ferons', 'ferez', 'feront'],
+  ['faire', 'subjonctif', 'fasse', 'fasses', 'fasse', 'fassions', 'fassiez', 'fassent'],
+  ['dire', 'subjonctif', 'dise', 'dises', 'dise', 'disions', 'disiez', 'disent'],
+  ['dire', 'passeSimple', 'dis', 'dis', 'dit', 'dîmes', 'dîtes', 'dirent'],
+  ['pouvoir', 'present', 'peux', 'peux', 'peut', 'pouvons', 'pouvez', 'peuvent'],
+  ['pouvoir', 'futur', 'pourrai', 'pourras', 'pourra', 'pourrons', 'pourrez', 'pourront'],
+  ['pouvoir', 'subjonctif', 'puisse', 'puisses', 'puisse', 'puissions', 'puissiez', 'puissent'],
+  ['pouvoir', 'passeSimple', 'pus', 'pus', 'put', 'pûmes', 'pûtes', 'purent'],
+  ['vouloir', 'subjonctif', 'veuille', 'veuilles', 'veuille', 'voulions', 'vouliez', 'veuillent'],
+  ['vouloir', 'futur', 'voudrai', 'voudras', 'voudra', 'voudrons', 'voudrez', 'voudront'],
+  ['savoir', 'subjonctif', 'sache', 'saches', 'sache', 'sachions', 'sachiez', 'sachent'],
+  ['savoir', 'imparfait', 'savais', 'savais', 'savait', 'savions', 'saviez', 'savaient'],
+  ['devoir', 'passeSimple', 'dus', 'dus', 'dut', 'dûmes', 'dûtes', 'durent'],
+  ['devoir', 'subjonctif', 'doive', 'doives', 'doive', 'devions', 'deviez', 'doivent'],
+  ['devoir', 'passeCompose', 'ai dû', 'as dû', 'a dû', 'avons dû', 'avez dû', 'ont dû'],
+  ['venir', 'passeSimple', 'vins', 'vins', 'vint', 'vînmes', 'vîntes', 'vinrent'],
+  ['venir', 'futur', 'viendrai', 'viendras', 'viendra', 'viendrons', 'viendrez', 'viendront'],
+  ['venir', 'subjonctif', 'vienne', 'viennes', 'vienne', 'venions', 'veniez', 'viennent'],
+  ['venir', 'imparfait', 'venais', 'venais', 'venait', 'venions', 'veniez', 'venaient'],
+  ['tenir', 'passeSimple', 'tins', 'tins', 'tint', 'tînmes', 'tîntes', 'tinrent'],
+  ['prendre', 'passeSimple', 'pris', 'pris', 'prit', 'prîmes', 'prîtes', 'prirent'],
+  ['prendre', 'subjonctif', 'prenne', 'prennes', 'prenne', 'prenions', 'preniez', 'prennent'],
+  ['prendre', 'futur', 'prendrai', 'prendras', 'prendra', 'prendrons', 'prendrez', 'prendront'],
+  ['prendre', 'imparfait', 'prenais', 'prenais', 'prenait', 'prenions', 'preniez', 'prenaient'],
+  ['mettre', 'passeSimple', 'mis', 'mis', 'mit', 'mîmes', 'mîtes', 'mirent'],
+  ['voir', 'futur', 'verrai', 'verras', 'verra', 'verrons', 'verrez', 'verront'],
+  ['voir', 'imparfait', 'voyais', 'voyais', 'voyait', 'voyions', 'voyiez', 'voyaient'],
+  ['voir', 'subjonctif', 'voie', 'voies', 'voie', 'voyions', 'voyiez', 'voient'],
+  ['voir', 'passeSimple', 'vis', 'vis', 'vit', 'vîmes', 'vîtes', 'virent'],
+  ['croire', 'subjonctif', 'croie', 'croies', 'croie', 'croyions', 'croyiez', 'croient'],
+  ['croire', 'passeSimple', 'crus', 'crus', 'crut', 'crûmes', 'crûtes', 'crurent'],
+  ['boire', 'subjonctif', 'boive', 'boives', 'boive', 'buvions', 'buviez', 'boivent'],
+  ['boire', 'imparfait', 'buvais', 'buvais', 'buvait', 'buvions', 'buviez', 'buvaient'],
+  ['écrire', 'imparfait', 'écrivais', 'écrivais', 'écrivait', 'écrivions', 'écriviez', 'écrivaient'],
+  ['écrire', 'passeSimple', 'écrivis', 'écrivis', 'écrivit', 'écrivîmes', 'écrivîtes', 'écrivirent'],
+  ['lire', 'passeSimple', 'lus', 'lus', 'lut', 'lûmes', 'lûtes', 'lurent'],
+  ['connaître', 'futur', 'connaîtrai', 'connaîtras', 'connaîtra', 'connaîtrons', 'connaîtrez', 'connaîtront'],
+  ['connaître', 'subjonctif', 'connaisse', 'connaisses', 'connaisse', 'connaissions', 'connaissiez', 'connaissent'],
+  ['vivre', 'passeSimple', 'vécus', 'vécus', 'vécut', 'vécûmes', 'vécûtes', 'vécurent'],
+  ['recevoir', 'subjonctif', 'reçoive', 'reçoives', 'reçoive', 'recevions', 'receviez', 'reçoivent'],
+  ['recevoir', 'futur', 'recevrai', 'recevras', 'recevra', 'recevrons', 'recevrez', 'recevront'],
+  ['recevoir', 'passeSimple', 'reçus', 'reçus', 'reçut', 'reçûmes', 'reçûtes', 'reçurent'],
+  ['ouvrir', 'passeSimple', 'ouvris', 'ouvris', 'ouvrit', 'ouvrîmes', 'ouvrîtes', 'ouvrirent'],
+  ['ouvrir', 'futur', 'ouvrirai', 'ouvriras', 'ouvrira', 'ouvrirons', 'ouvrirez', 'ouvriront'],
+  ['courir', 'futur', 'courrai', 'courras', 'courra', 'courrons', 'courrez', 'courront'],
+  ['mourir', 'futur', 'mourrai', 'mourras', 'mourra', 'mourrons', 'mourrez', 'mourront'],
+  ['mourir', 'subjonctif', 'meure', 'meures', 'meure', 'mourions', 'mouriez', 'meurent'],
+  ['naître', 'passeSimple', 'naquis', 'naquis', 'naquit', 'naquîmes', 'naquîtes', 'naquirent'],
+  ['naître', 'imparfait', 'naissais', 'naissais', 'naissait', 'naissions', 'naissiez', 'naissaient'],
+  ['peindre', 'imparfait', 'peignais', 'peignais', 'peignait', 'peignions', 'peigniez', 'peignaient'],
+  ['peindre', 'passeSimple', 'peignis', 'peignis', 'peignit', 'peignîmes', 'peignîtes', 'peignirent'],
+  ['craindre', 'subjonctif', 'craigne', 'craignes', 'craigne', 'craignions', 'craigniez', 'craignent'],
+  ['conduire', 'passeSimple', 'conduisis', 'conduisis', 'conduisit', 'conduisîmes', 'conduisîtes', 'conduisirent'],
+  ['rire', 'imparfait', 'riais', 'riais', 'riait', 'riions', 'riiez', 'riaient'],
+  ['rire', 'subjonctif', 'rie', 'ries', 'rie', 'riions', 'riiez', 'rient'],
+  ['rire', 'passeSimple', 'ris', 'ris', 'rit', 'rîmes', 'rîtes', 'rirent'],
+  ['suivre', 'passeSimple', 'suivis', 'suivis', 'suivit', 'suivîmes', 'suivîtes', 'suivirent'],
+  ['rendre', 'passeSimple', 'rendis', 'rendis', 'rendit', 'rendîmes', 'rendîtes', 'rendirent'],
+  ['attendre', 'subjonctif', 'attende', 'attendes', 'attende', 'attendions', 'attendiez', 'attendent'],
+  ['partir', 'passeCompose', 'suis parti', 'es parti', 'est parti', 'sommes partis', 'êtes partis', 'sont partis'],
+  ['venir', 'futurAnterieur', 'serai venu', 'seras venu', 'sera venu', 'serons venus', 'serez venus', 'seront venus'],
+  ['naître', 'conditionnelPasse', 'serais né', 'serais né', 'serait né', 'serions nés', 'seriez nés', 'seraient nés'],
+  ['prendre', 'plusQueParfait', 'avais pris', 'avais pris', 'avait pris', 'avions pris', 'aviez pris', 'avaient pris'],
+  ['ouvrir', 'passeCompose', 'ai ouvert', 'as ouvert', 'a ouvert', 'avons ouvert', 'avez ouvert', 'ont ouvert']
+];
+
+TABLES.forEach(function (row) {
+  for (var p = 0; p < 6; p++) {
+    eq(C.conjugate(row[0], row[1], p), row[2 + p], row[0] + ' / ' + row[1] + ' / personne ' + p);
+  }
+});
+
+// Accords au féminin avec être.
+eq(C.conjugate('aller', 'passeCompose', 2, 'f'), 'est allée', 'elle est allée');
+eq(C.conjugate('aller', 'passeCompose', 5, 'f'), 'sont allées', 'elles sont allées');
+eq(C.conjugate('mourir', 'plusQueParfait', 2, 'f'), 'était morte', 'elle était morte');
+eq(C.conjugate('naître', 'passeCompose', 5, 'f'), 'sont nées', 'elles sont nées');
+eq(C.conjugate('venir', 'subjonctifPasse', 5, 'f'), 'soient venues', "qu'elles soient venues");
+
+// Pronoms et élision.
+eq(C.fullForm(0, 'm', 'passeCompose', 'ai fini'), "j'ai fini", "j'ai fini");
+eq(C.fullForm(3, 'm', 'subjonctif', 'finissions'), 'que nous finissions', 'que nous finissions');
+eq(C.fullForm(0, 'm', 'subjonctif', 'aille'), "que j'aille", "que j'aille");
+eq(C.fullForm(5, 'f', 'subjonctif', 'aillent'), "qu'elles aillent", "qu'elles aillent");
+eq(C.fullForm(2, 'm', 'futur', 'ira'), 'il ira', 'il ira');
+
+// Toutes les combinaisons doivent produire une forme non vide.
+C.TENSES.forEach(function (t) {
+  globalThis.VB.FR_VERBS.forEach(function (v) {
+    for (var p = 0; p < 6; p++) {
+      var f = C.conjugate(v, t.id, p);
+      checks++;
+      if (!f || /undefined|null/.test(f)) { fails++; console.log('ÉCHEC  forme vide : ' + v.inf + ' ' + t.id + ' ' + p); }
+    }
+  });
+});
+
+// Le générateur de questions : la bonne réponse est toujours unique parmi les choix.
+var theme = globalThis.VB.Themes.get('fr-conjugaison');
+['college', 'lycee'].forEach(function (level) {
+  var gen = theme.createGenerator({ level: level });
+  for (var i = 0; i < 3000; i++) {
+    var q = gen.next();
+    checks++;
+    var correct = q.choices[q.correctIndex];
+    var uniq = new Set(q.choices);
+    if (q.choices.length !== 4 || uniq.size !== 4 || correct !== q.answer) {
+      fails++;
+      console.log('ÉCHEC  question invalide : ' + JSON.stringify(q));
+      break;
+    }
+    var expected = C.conjugate(q.meta.verb, q.meta.tense, q.meta.person, q.meta.gender);
+    checks++;
+    if (expected !== correct) { fails++; console.log('ÉCHEC  réponse incohérente : ' + JSON.stringify(q.meta)); }
+  }
+});
+
+console.log((fails ? '✗ ' : '✓ ') + (checks - fails) + '/' + checks + ' vérifications réussies');
+process.exit(fails ? 1 : 0);
