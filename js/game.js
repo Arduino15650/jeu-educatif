@@ -452,6 +452,7 @@
   };
 
   Game.prototype.burst = function (cx, cy, kind, n) {
+    if (document.body.classList.contains('lite')) n = Math.ceil(n / 3);
     var fx = this.el.fx;
     n = n || 6;
     for (var i = 0; i < n; i++) {

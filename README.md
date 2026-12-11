@@ -11,9 +11,29 @@ aucun accès Internet nécessaire.
 
 ## Lancer le jeu
 
-- **Sur un PC** : double-cliquer sur `index.html` (il s'ouvre dans le navigateur).
-- **Sur la borne, en plein écran** : double-cliquer sur `lancer-borne.bat` (ouvre Microsoft Edge en mode kiosque).
-  Pour quitter le mode kiosque : `Alt + F4`.
+### Sur la borne (Raspberry Pi)
+
+Le jeu est prévu pour un Raspberry Pi (Raspberry Pi OS avec bureau, Pi 4 ou Pi 5 conseillé).
+
+1. Récupérer le jeu dans un terminal :
+   ```sh
+   git clone https://github.com/Arduino15650/jeu-educatif.git
+   cd jeu-educatif
+   ```
+2. Lancer en plein écran : `sh lancer-borne.sh` (Chromium en mode kiosque, mode léger activé).
+   Pour quitter : `Alt + F4`.
+3. Lancement automatique au démarrage de la borne : `sh installer-raspberry.sh` (une seule fois).
+4. Mettre le jeu à jour plus tard : `git pull` dans le dossier `jeu-educatif`.
+
+Facultatif : `sudo apt install unclutter` pour cacher le curseur de la souris.
+
+Le **mode léger** (`index.html?lite`) retire les ombres floues et la pluie de mots de l'accueil, et
+réduit les particules, pour que le jeu reste fluide sur le Pi.
+
+### Sur un PC (pour tester)
+
+- Double-cliquer sur `index.html` (il s'ouvre dans le navigateur).
+- Plein écran sous Windows : `lancer-borne.bat` (Microsoft Edge en mode kiosque, `Alt + F4` pour quitter).
 
 ## Déroulement
 

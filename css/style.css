@@ -161,10 +161,10 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
   border-color: #a2a7c6 #33364c #33364c #a2a7c6;
   animation: petrifyIn 0.3s ease-out;
 }
-@keyframes petrifyIn { from { filter: brightness(2.2) saturate(0); } }
-.block { background: linear-gradient(180deg, var(--hi), var(--mid) 50%, var(--lo)); border-color: var(--hi) var(--lo) var(--lo) var(--hi); filter: saturate(0.85) brightness(0.92); }
+@keyframes petrifyIn { from { opacity: 0.2; } }
+.block { background: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)), linear-gradient(180deg, var(--hi), var(--mid) 50%, var(--lo)); border-color: var(--hi) var(--lo) var(--lo) var(--hi); }
 .cell.flash { animation: flashRow 0.25s ease-in-out infinite alternate; }
-@keyframes flashRow { to { filter: brightness(2.4) saturate(0.2); } }
+@keyframes flashRow { to { opacity: 0.25; } }
 .cell-text {
   width: calc(var(--w) * var(--cell)); height: var(--cell);
   display: flex; align-items: center; justify-content: center;
@@ -293,3 +293,9 @@ kbd {
 .review-rule span { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--cyan); }
 .review-rule ul { margin: 4px 0 0; padding-left: 20px; font-size: 18px; line-height: 1.45; }
 .review-empty { font-size: 34px; color: var(--green); text-align: center; margin-top: 160px; font-weight: 800; }
+
+/* Mode léger (Raspberry Pi) : pas d'ombres floues ni de pluie de mots, moins de calcul pour le GPU. */
+body.lite *, body.lite *::before, body.lite *::after { box-shadow: none !important; text-shadow: none !important; }
+body.lite .logo { filter: none; }
+body.lite .home-rain { display: none; }
+body.lite #brick { transition: none; }

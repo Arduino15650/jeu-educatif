@@ -221,6 +221,10 @@
     return state.handler ? state.handler(action) : false;
   });
 
+  // Mode léger pour le Raspberry Pi : index.html?lite (le lanceur lancer-borne.sh l'ajoute tout seul).
+  if (/[?&]lite\b/.test(location.search) || /aarch64|armv7|armv8/i.test(navigator.userAgent)) {
+    document.body.classList.add('lite');
+  }
   fit();
   homeRain();
   goHome();
