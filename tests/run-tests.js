@@ -163,7 +163,25 @@ var TABLES = [
   ['venir', 'futurAnterieur', 'serai venu', 'seras venu', 'sera venu', 'serons venus', 'serez venus', 'seront venus'],
   ['naître', 'conditionnelPasse', 'serais né', 'serais né', 'serait né', 'serions nés', 'seriez nés', 'seraient nés'],
   ['prendre', 'plusQueParfait', 'avais pris', 'avais pris', 'avait pris', 'avions pris', 'aviez pris', 'avaient pris'],
-  ['ouvrir', 'passeCompose', 'ai ouvert', 'as ouvert', 'a ouvert', 'avons ouvert', 'avez ouvert', 'ont ouvert']
+  ['ouvrir', 'passeCompose', 'ai ouvert', 'as ouvert', 'a ouvert', 'avons ouvert', 'avez ouvert', 'ont ouvert'],
+  // Verbes ajoutés (familles et cas particuliers)
+  ['semer', 'futur', 'sèmerai', 'sèmeras', 'sèmera', 'sèmerons', 'sèmerez', 'sèmeront'],
+  ['projeter', 'present', 'projette', 'projettes', 'projette', 'projetons', 'projetez', 'projettent'],
+  ['essuyer', 'futur', 'essuierai', 'essuieras', 'essuiera', 'essuierons', 'essuierez', 'essuieront'],
+  ['apercevoir', 'present', 'aperçois', 'aperçois', 'aperçoit', 'apercevons', 'apercevez', 'aperçoivent'],
+  ['acquérir', 'subjonctif', 'acquière', 'acquières', 'acquière', 'acquérions', 'acquériez', 'acquièrent'],
+  ['résoudre', 'passeSimple', 'résolus', 'résolus', 'résolut', 'résolûmes', 'résolûtes', 'résolurent'],
+  ['vaincre', 'present', 'vaincs', 'vaincs', 'vainc', 'vainquons', 'vainquez', 'vainquent'],
+  ['coudre', 'imparfait', 'cousais', 'cousais', 'cousait', 'cousions', 'cousiez', 'cousaient'],
+  ['cueillir', 'futur', 'cueillerai', 'cueilleras', 'cueillera', 'cueillerons', 'cueillerez', 'cueilleront'],
+  ['valoir', 'subjonctif', 'vaille', 'vailles', 'vaille', 'valions', 'valiez', 'vaillent'],
+  ['interdire', 'present', 'interdis', 'interdis', 'interdit', 'interdisons', 'interdisez', 'interdisent'],
+  ['satisfaire', 'present', 'satisfais', 'satisfais', 'satisfait', 'satisfaisons', 'satisfaites', 'satisfont'],
+  ['éteindre', 'passeSimple', 'éteignis', 'éteignis', 'éteignit', 'éteignîmes', 'éteignîtes', 'éteignirent'],
+  ['interrompre', 'present', 'interromps', 'interromps', 'interrompt', 'interrompons', 'interrompez', 'interrompent'],
+  ['devenir', 'passeCompose', 'suis devenu', 'es devenu', 'est devenu', 'sommes devenus', 'êtes devenus', 'sont devenus'],
+  ['bouillir', 'present', 'bous', 'bous', 'bout', 'bouillons', 'bouillez', 'bouillent'],
+  ['fuir', 'subjonctif', 'fuie', 'fuies', 'fuie', 'fuyions', 'fuyiez', 'fuient']
 ];
 
 TABLES.forEach(function (row) {
