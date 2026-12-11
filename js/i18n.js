@@ -32,7 +32,7 @@
       ctlPause: 'pause',
       readyTitle: 'Comment jouer',
       readyText1: 'Une consigne apparaît à gauche : sujet, verbe et temps.',
-      readyText2: 'Une pièce tombe. Change la réponse (▲ ou A) jusqu’à la bonne forme, tourne-la (C), place-la et pose-la (▼ ou B).',
+      readyText2: 'Une pièce tombe. Change la réponse (▲ ou A) jusqu’à la bonne forme, fais-la pivoter (C), place-la et pose-la (▼ ou B).',
       readyText3: 'Juste : la pièce se pose en couleur. Faux : elle devient une pierre. Complète des lignes pour les effacer, et ne laisse pas la pile atteindre le haut !',
       ctlRotate: 'tourner',
       lines: 'Lignes',

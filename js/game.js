@@ -51,14 +51,25 @@
     return Math.max(12, Math.min(26, Math.floor(avail / (Math.max(text.length, 3) * 0.6))));
   }
 
-  // Les 4 orientations qui gardent la barre horizontale : normale, miroir, retournée, les deux.
-  function orient(extra, w, o) {
-    return extra.map(function (c) {
-      var x = c[0], y = c[1];
-      if (o & 1) x = w - 1 - x;
-      if (o & 2) y = -y;
-      return [x, y];
-    });
+  /*
+   * Cases d'une pièce pour une rotation r (0 à 3 quarts de tour dans le sens des aiguilles d'une montre).
+   * Les w premières cases sont la barre de texte. p.mirror inverse la forme (comme L / J).
+   */
+  function shapeCells(p, r) {
+    var out = [];
+    for (var i = 0; i < p.w; i++) out.push([i, 0]);
+    p.extra.forEach(function (c) { out.push([p.mirror ? p.w - 1 - c[0] : c[0], c[1]]); });
+    var px = Math.floor((p.w - 1) / 2);
+    for (var k = 0; k < r; k++) {
+      out = out.map(function (c) { return [px - c[1], c[0] - px]; });
+    }
+    return out;
+  }
+  function barInfo(cells, w) {
+    var bar = cells.slice(0, w);
+    var minX = Math.min.apply(null, bar.map(function (c) { return c[0]; }));
+    var minY = Math.min.apply(null, bar.map(function (c) { return c[1]; }));
+    return { x: minX, y: minY, vertical: bar[0][0] === bar[w - 1][0] };
   }
 
   function Game(opts) {
@@ -104,11 +115,8 @@
 
   // ---------- Pièces ----------
 
-  Game.prototype.cells = function (p, x, y, o) {
-    var out = [];
-    for (var i = 0; i < p.w; i++) out.push([x + i, y]);
-    orient(p.extra, p.w, o).forEach(function (c) { out.push([x + c[0], y + c[1]]); });
-    return out;
+  Game.prototype.cells = function (p, x, y, r) {
+    return shapeCells(p, r).map(function (c) { return [x + c[0], y + c[1]]; });
   };
 
   Game.prototype.collides = function (x, y, o) {
@@ -130,12 +138,12 @@
     var idx = Math.floor(Math.random() * this.q.choices.length);
     if (idx === this.q.correctIndex && Math.random() < 0.75) idx = (idx + 1) % this.q.choices.length;
     this.piece = {
-      w: w, extra: shape.extra, o: Math.floor(Math.random() * 4),
+      w: w, extra: shape.extra, o: 0, mirror: Math.random() < 0.5,
       color: COLORS[(shapeIdx + w) % COLORS.length], choice: idx, dropBonus: 0
     };
     var p = this.piece;
     p.x = Math.floor((this.cols - w) / 2);
-    var minDy = Math.min.apply(null, [0].concat(orient(p.extra, w, p.o).map(function (c) { return c[1]; })));
+    var minDy = Math.min.apply(null, shapeCells(p, 0).map(function (c) { return c[1]; }));
     p.y = -minDy;
     if (this.collides(p.x, p.y)) { this.renderBrick(true); this.finish('lose'); return; }
     this.acc = 0;
@@ -159,22 +167,19 @@
     }
   };
 
-  // Tourne la pièce sans jamais mettre le texte de travers (miroir / retournement).
-  Game.prototype.rotate = function () {
-    if (this.phase !== 'falling' || !this.piece.extra.length) return;
+  // Quart de tour dans le sens des aiguilles d'une montre (dir = 1) ou dans l'autre sens (dir = -1).
+  // Si la pièce touche un mur ou un bloc, on essaie de la décaler un peu (« wall kick »).
+  Game.prototype.rotate = function (dir) {
+    if (this.phase !== 'falling') return;
     var p = this.piece;
-    for (var k = 1; k <= 3; k++) {
-      var o = (p.o + k) % 4;
-      var key = JSON.stringify(orient(p.extra, p.w, o));
-      if (key === JSON.stringify(orient(p.extra, p.w, p.o))) continue;
-      var kicks = [[0, 0], [-1, 0], [1, 0], [0, -1]];
-      for (var j = 0; j < kicks.length; j++) {
-        if (!this.collides(p.x + kicks[j][0], p.y + kicks[j][1], o)) {
-          p.x += kicks[j][0]; p.y += kicks[j][1]; p.o = o;
-          VB.Sound.cycle();
-          this.renderBrick();
-          return;
-        }
+    var r = (p.o + (dir || 1) + 4) % 4;
+    var kicks = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1], [-1, -1], [1, -1]];
+    for (var j = 0; j < kicks.length; j++) {
+      if (!this.collides(p.x + kicks[j][0], p.y + kicks[j][1], r)) {
+        p.x += kicks[j][0]; p.y += kicks[j][1]; p.o = r;
+        VB.Sound.cycle();
+        this.renderBrick();
+        return;
       }
     }
   };
@@ -215,11 +220,14 @@
 
     // La pièce se pose : en couleur si c'est juste, en pierre si c'est faux.
     var overflow = false;
-    this.cells(p, p.x, p.y, p.o).forEach(function (c, i) {
+    var placed = this.cells(p, p.x, p.y, p.o);
+    var bar = barInfo(placed, p.w);
+    placed.forEach(function (c) {
       if (c[1] < 0) { overflow = true; return; }
+      var anchor = c[0] === bar.x && c[1] === bar.y;
       self.grid[c[1]][c[0]] = {
         kind: ok ? 'block' : 'stone', color: p.color,
-        text: i === 0 ? given : '', tw: p.w
+        text: anchor ? given : '', tw: p.w, vertical: bar.vertical
       };
     });
 
@@ -345,7 +353,7 @@
       case 'left': this.move(-1); this.repeat = { dir: -1, t: -G.repeatDelay }; break;
       case 'right': this.move(1); this.repeat = { dir: 1, t: -G.repeatDelay }; break;
       case 'up': case 'a': this.cycle(1); break;
-      case 'c': this.rotate(); break;
+      case 'c': this.rotate(1); break;
       case 'down': this.step(); this.acc = 0; break;
       case 'b': this.hardDrop(); break;
       case 'start': this.pause(); break;
@@ -402,7 +410,8 @@
       if (i < p.w) return;
       html += '<div class="pc" style="--dx:' + (c[0] - x0) + ';--dy:' + (c[1] - y0) + '"></div>';
     });
-    html += '<div class="pc bar" style="--dx:0;--dy:0;--w:' + p.w + '">' +
+    var b = barInfo(cells, p.w);
+    html += '<div class="pc bar' + (b.vertical ? ' vertical' : '') + '" style="--dx:' + (b.x - x0) + ';--dy:' + (b.y - y0) + ';--w:' + p.w + '">' +
       (withText ? '<span style="font-size:' + fontFor(text, p.w) + 'px">' + esc(text) + '</span>' : '') + '</div>';
     return html;
   }
@@ -435,7 +444,7 @@
       for (var k = 0; k < this.cols; k++) {
         var cell = this.grid[r][k];
         if (cell && cell.text) {
-          html += '<div class="cell-text ' + cell.kind + '" style="--x:' + k + ';--y:' + r + ';--w:' + cell.tw + '">' + esc(cell.text) + '</div>';
+          html += '<div class="cell-text ' + cell.kind + (cell.vertical ? ' vertical' : '') + '" style="--x:' + k + ';--y:' + r + ';--w:' + cell.tw + '">' + esc(cell.text) + '</div>';
         }
       }
     }

@@ -170,6 +170,7 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
   display: flex; align-items: center; justify-content: center;
   font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; pointer-events: none; z-index: 1;
 }
+.cell-text.vertical { width: var(--cell); height: calc(var(--w) * var(--cell)); }
 .cell-text.block { color: rgba(30, 20, 0, 0.75); }
 .cell-text.stone { color: rgba(235, 237, 255, 0.6); text-decoration: line-through; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
 
@@ -201,6 +202,9 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
   color: #241400; font-weight: 900; z-index: 1;
 }
 #brick .pc.bar span { white-space: nowrap; padding: 0 4px; }
+#brick .pc.bar.vertical, #ghost .pc.bar.vertical { width: var(--cell); height: calc(var(--w) * var(--cell)); }
+/* Barre verticale : le texte se lit de bas en haut. */
+#brick .pc.bar.vertical span, .cell-text.vertical { writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px 0; }
 #ghost .pc { border: 2px dashed rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.05); }
 
 .particle {

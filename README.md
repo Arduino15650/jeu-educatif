@@ -40,8 +40,8 @@ l'encodeur de la borne.
 
 - Une consigne apparaît : **sujet + verbe + temps** (ex. « que nous / finir / subjonctif présent »).
 - Une pièce tombe. Elle a une forme variée (barre, crochet, chapeau, coupe, éclair…) et une barre
-  horizontale qui affiche une réponse : le texte reste toujours droit et lisible, même quand on
-  tourne la pièce (la rotation la retourne ou la met en miroir).
+  qui affiche une réponse. Le bouton C la fait pivoter d'un quart de tour, dans tous les sens ;
+  quand la barre est verticale, le texte se lit de bas en haut.
 - Change la réponse jusqu'à la bonne forme, place la pièce et pose-la.
 - **Bonne réponse** : points (× niveau, + bonus si tu lâches la pièce tôt, + bonus de série) ;
   la pièce se pose en couleur.
