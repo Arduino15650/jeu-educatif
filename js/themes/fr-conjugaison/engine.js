@@ -35,13 +35,11 @@
     }
   };
 
-  var verbIndex = null;
+  // Pas de cache : l'éditeur peut modifier la liste des verbes pendant que la page est ouverte.
   function findVerb(inf) {
-    if (!verbIndex) {
-      verbIndex = {};
-      VB.FR_VERBS.forEach(function (v) { verbIndex[v.inf] = v; });
-    }
-    return verbIndex[inf];
+    var list = VB.FR_VERBS || [];
+    for (var i = 0; i < list.length; i++) if (list[i].inf === inf) return list[i];
+    return undefined;
   }
 
   // Ajoute une terminaison en respectant les règles -cer (ç) et -ger (ge) devant a / o.

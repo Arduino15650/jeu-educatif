@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M Chute Libre — Éditeur du contenu</title>
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="m">M</span> CHUTE LIBRE <small>Éditeur du contenu</small></div>
+    <div class="status" id="status"></div>
+    <div class="actions">
+      <button id="btn-save" class="primary" title="Ctrl + S">Enregistrer</button>
+      <button id="btn-download">Télécharger contenu.js</button>
+      <button id="btn-import">Importer…</button>
+      <button id="btn-more">Plus ▾</button>
+      <a class="button" href="index.html" target="_blank">Jouer ▶</a>
+      <div class="menu" id="menu-more" hidden>
+        <button id="btn-revert">Annuler les modifications non enregistrées</button>
+        <button id="btn-reset">Revenir au fichier data/contenu.js</button>
+        <button id="btn-help">Aide</button>
+      </div>
+      <input type="file" id="file-import" accept=".js,.json" hidden>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="main" id="main"></main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data/contenu.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/themes/registry.js"></script>
+  <script src="js/themes/fr-conjugaison/engine.js"></script>
+  <script src="js/themes/en-tenses/theme.js"></script>
+  <script src="tools/exporter-contenu.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>

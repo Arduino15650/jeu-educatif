@@ -1,7 +1,8 @@
 /*
  * M Chute Libre — thèmes « à questions » (orthographe, grammaire, vocabulaire…).
  *
- * Un thème à questions est une simple liste d'items. Pour en créer un :
+ * Un thème à questions est une simple liste d'items, rangée dans data/contenu.js (rubrique « quiz »)
+ * et modifiable avec l'éditeur (editeur.html). Format d'un thème :
  *
  *   VB.QuizTheme.register({
  *     id: 'fr-orthographe', lang: 'fr', order: 2,
@@ -105,7 +106,7 @@
         id: def.id, lang: def.lang, order: def.order,
         label: def.label, description: def.description,
         panelTitle: def.panelTitle,
-        available: true,
+        available: !!(def.items && def.items.length),
         items: def.items,
         levels: tx.levels.map(function (l) {
           return { id: l[0], label: l[1], description: l[2], startLevel: l[3] };
@@ -116,4 +117,7 @@
     fill: fill,
     BLANK: BLANK
   };
+
+  // Tous les thèmes à questions de data/contenu.js (modifiables avec l'éditeur).
+  if (VB.CONTENT && VB.CONTENT.quiz) VB.CONTENT.quiz.forEach(function (def) { VB.QuizTheme.register(def); });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,73 +6,11 @@
   'use strict';
   var VB = (root.VB = root.VB || {});
 
+  // Verbs and levels: see data/contenu.js (conjugaison.en), editable with the editor.
   // b: base, p: past, pp: past participle (irregular verbs), dbl: double the last consonant (-ing, -ed),
-  // s: 3rd person singular when it is irregular.
-  var VERBS = [
-    { b: 'be', p: 'was', pp: 'been', irr: true },
-    { b: 'have', p: 'had', pp: 'had', s: 'has', irr: true },
-    { b: 'do', p: 'did', pp: 'done', s: 'does', irr: true },
-    { b: 'go', p: 'went', pp: 'gone', s: 'goes', irr: true },
-    { b: 'see', p: 'saw', pp: 'seen', irr: true },
-    { b: 'eat', p: 'ate', pp: 'eaten', irr: true },
-    { b: 'take', p: 'took', pp: 'taken', irr: true },
-    { b: 'make', p: 'made', pp: 'made', irr: true },
-    { b: 'come', p: 'came', pp: 'come', irr: true },
-    { b: 'write', p: 'wrote', pp: 'written', irr: true },
-    { b: 'speak', p: 'spoke', pp: 'spoken', irr: true },
-    { b: 'buy', p: 'bought', pp: 'bought', irr: true },
-    { b: 'think', p: 'thought', pp: 'thought', irr: true },
-    { b: 'bring', p: 'brought', pp: 'brought', irr: true },
-    { b: 'teach', p: 'taught', pp: 'taught', irr: true },
-    { b: 'catch', p: 'caught', pp: 'caught', irr: true },
-    { b: 'drink', p: 'drank', pp: 'drunk', irr: true },
-    { b: 'swim', p: 'swam', pp: 'swum', dbl: true, irr: true },
-    { b: 'run', p: 'ran', pp: 'run', dbl: true, irr: true },
-    { b: 'begin', p: 'began', pp: 'begun', dbl: true, irr: true },
-    { b: 'sing', p: 'sang', pp: 'sung', irr: true },
-    { b: 'give', p: 'gave', pp: 'given', irr: true },
-    { b: 'know', p: 'knew', pp: 'known', irr: true },
-    { b: 'fly', p: 'flew', pp: 'flown', irr: true },
-    { b: 'drive', p: 'drove', pp: 'driven', irr: true },
-    { b: 'choose', p: 'chose', pp: 'chosen', irr: true },
-    { b: 'forget', p: 'forgot', pp: 'forgotten', dbl: true, irr: true },
-    { b: 'break', p: 'broke', pp: 'broken', irr: true },
-    { b: 'wear', p: 'wore', pp: 'worn', irr: true },
-    { b: 'sleep', p: 'slept', pp: 'slept', irr: true },
-    { b: 'leave', p: 'left', pp: 'left', irr: true },
-    { b: 'meet', p: 'met', pp: 'met', irr: true },
-    { b: 'find', p: 'found', pp: 'found', irr: true },
-    { b: 'sit', p: 'sat', pp: 'sat', dbl: true, irr: true },
-    { b: 'put', p: 'put', pp: 'put', dbl: true, irr: true },
-    { b: 'fall', p: 'fell', pp: 'fallen', irr: true },
-    { b: 'feel', p: 'felt', pp: 'felt', irr: true },
-    { b: 'tell', p: 'told', pp: 'told', irr: true },
-    { b: 'sell', p: 'sold', pp: 'sold', irr: true },
-    { b: 'win', p: 'won', pp: 'won', dbl: true, irr: true },
-    { b: 'lose', p: 'lost', pp: 'lost', irr: true },
-    { b: 'send', p: 'sent', pp: 'sent', irr: true },
-    { b: 'spend', p: 'spent', pp: 'spent', irr: true },
-    { b: 'stand', p: 'stood', pp: 'stood', irr: true },
-    { b: 'hear', p: 'heard', pp: 'heard', irr: true },
-    { b: 'say', p: 'said', pp: 'said', irr: true },
-    { b: 'pay', p: 'paid', pp: 'paid', irr: true },
-    { b: 'keep', p: 'kept', pp: 'kept', irr: true },
-    { b: 'throw', p: 'threw', pp: 'thrown', irr: true },
-    { b: 'grow', p: 'grew', pp: 'grown', irr: true },
-    { b: 'draw', p: 'drew', pp: 'drawn', irr: true },
-    { b: 'ride', p: 'rode', pp: 'ridden', irr: true },
-    { b: 'steal', p: 'stole', pp: 'stolen', irr: true },
-    // Regular verbs
-    { b: 'work' }, { b: 'play' }, { b: 'watch' }, { b: 'study' }, { b: 'try' },
-    { b: 'stop', dbl: true }, { b: 'plan', dbl: true }, { b: 'live' }, { b: 'like' },
-    { b: 'open' }, { b: 'visit' }, { b: 'finish' }, { b: 'carry' }, { b: 'cry' },
-    { b: 'enjoy' }, { b: 'listen' }, { b: 'arrive' }, { b: 'help' }, { b: 'want' },
-    { b: 'dance' }, { b: 'clean' }, { b: 'wash' }, { b: 'fix' }, { b: 'die' }, { b: 'shop', dbl: true }
-  ];
-  var BASIC = ['be', 'have', 'do', 'go', 'see', 'eat', 'take', 'make', 'come', 'write', 'buy', 'drink', 'swim',
-    'run', 'give', 'sleep', 'sit', 'put', 'say', 'work', 'play', 'watch', 'study', 'stop', 'live', 'like',
-    'open', 'finish', 'help', 'want', 'clean', 'wash', 'dance', 'cry'];
-
+  // s: 3rd person singular when it is irregular, irr: irregular verb, niv: first level where the verb appears.
+  var DATA = VB.CONTENT.conjugaison.en;
+  var VERBS = DATA.verbs;
   var SUBJECTS = ['I', 'you', 'he', 'she', 'we', 'they'];
   function third(p) { return p === 2 || p === 3; }
   var VOWEL = /[aeiou]/;
@@ -130,16 +68,7 @@
   TENSES.forEach(function (t) { BY_ID[t.id] = t; });
   function conjugate(v, tenseId, p) { return BY_ID[tenseId].f(v, p); }
 
-  var LEVELS = {
-    debutant: { label: 'Beginner', description: 'Present, past simple, will', startLevel: 1,
-      tenses: ['presentSimple', 'presentContinuous', 'pastSimple', 'futureWill'], verbs: BASIC },
-    intermediaire: { label: 'Intermediate', description: '+ past continuous, present perfect, going to', startLevel: 2,
-      tenses: ['presentSimple', 'presentContinuous', 'pastSimple', 'futureWill', 'pastContinuous', 'presentPerfect', 'goingTo'] },
-    avance: { label: 'Advanced', description: '+ past perfect, conditional, perfect continuous', startLevel: 3,
-      tenses: ['pastSimple', 'pastContinuous', 'presentPerfect', 'goingTo', 'pastPerfect', 'conditional', 'presentPerfectContinuous'] },
-    expert: { label: 'Expert', description: 'All 12 tenses, mostly irregular verbs', startLevel: 5, irregularBias: 0.7,
-      tenses: TENSES.map(function (t) { return t.id; }) }
-  };
+  var LEVELS = DATA.levels;
 
   // ---------- Plausible mistakes ----------
   function mistakes(v, tenseId, p) {
@@ -281,14 +210,15 @@
 
   function createGenerator(options) {
     var level = LEVELS[(options && options.level) || 'debutant'] || LEVELS.debutant;
-    var pool = level.verbs ? VERBS.filter(function (v) { return level.verbs.indexOf(v.b) >= 0; }) : VERBS;
+    var pool = VERBS.filter(function (v) { return (v.niv || 1) <= (level.niv || 3); });
+    if (!pool.length) pool = VERBS;
     var hard = pool.filter(function (v) { return v.irr || v.dbl || /y$/.test(v.b); });
     var recent = [];
     function next() {
       var v, tenseId, p, key, correct, tries = 0;
       do {
-        v = level.irregularBias && Math.random() < level.irregularBias ? pick(hard) : pick(pool);
-        tenseId = pick(level.tenses);
+        v = level.irregularBias && hard.length && Math.random() < level.irregularBias ? pick(hard) : pick(pool);
+        tenseId = pick(level.tenses && level.tenses.length ? level.tenses : ['presentSimple']);
         p = Math.floor(Math.random() * SUBJECTS.length);
         key = v.b + '|' + tenseId + '|' + p;
         correct = conjugate(v, tenseId, p);
@@ -318,8 +248,8 @@
 
   VB.Themes.register({
     id: 'en-tenses', lang: 'en', order: 1,
-    label: 'Verb tenses', description: 'Regular and irregular verbs, 12 tenses',
-    panelTitle: 'Conjugate',
+    label: DATA.label, description: DATA.description,
+    panelTitle: DATA.panelTitle,
     available: true,
     levels: Object.keys(LEVELS).map(function (id) {
       var l = LEVELS[id];
@@ -328,7 +258,7 @@
     createGenerator: createGenerator
   });
 
-  VB.EnConj = { VERBS: VERBS, TENSES: TENSES, conjugate: conjugate, SUBJECTS: SUBJECTS, find: function (b) {
+  VB.EnConj = { VERBS: VERBS, sForm: sForm, ingForm: ingForm, edForm: edForm, TENSES: TENSES, conjugate: conjugate, SUBJECTS: SUBJECTS, find: function (b) {
     for (var i = 0; i < VERBS.length; i++) if (VERBS[i].b === b) return VERBS[i];
     return null;
   } };

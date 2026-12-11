@@ -30,51 +30,9 @@
     subjonctif: 'au subjonctif présent'
   };
 
-  // Verbes par palier : chaque niveau reprend ceux du niveau précédent.
-  var VERBS_BASE = ['parler', 'chanter', 'aimer', 'jouer', 'travailler', 'arriver', 'tomber', 'rester', 'entrer',
-    'finir', 'choisir', 'réussir', 'grandir', 'réfléchir', 'obéir', 'être', 'avoir', 'aller', 'faire'];
-  var VERBS_MID = VERBS_BASE.concat(['manger', 'voyager', 'nager', 'commencer', 'lancer', 'étudier', 'oublier',
-    'dire', 'pouvoir', 'vouloir', 'savoir', 'devoir', 'venir', 'prendre', 'mettre', 'voir', 'partir', 'sortir',
-    'dormir', 'lire', 'écrire']);
-  var ALL_TENSES = C.TENSES.map(function (t) { return t.id; });
-
-  // Niveaux de difficulté : temps, verbes, personnes, et vitesse de départ (startLevel).
-  var LEVELS = {
-    debutant: {
-      label: 'Débutant',
-      description: 'Présent, imparfait, futur, passé composé · verbes courants',
-      tenses: ['present', 'imparfait', 'futur', 'passeCompose'],
-      verbs: VERBS_BASE,
-      persons: {},
-      startLevel: 1
-    },
-    intermediaire: {
-      label: 'Intermédiaire',
-      description: '+ conditionnel, plus-que-parfait, passé simple (il/ils) · -cer, -ger, -ier, irréguliers fréquents',
-      tenses: ['present', 'imparfait', 'futur', 'passeCompose', 'conditionnel', 'plusQueParfait', 'passeSimple'],
-      verbs: VERBS_MID,
-      persons: { passeSimple: [2, 5] },
-      startLevel: 2
-    },
-    avance: {
-      label: 'Avancé',
-      description: '+ subjonctif présent, futur antérieur, passé simple à toutes les personnes · tous les verbes',
-      tenses: ['present', 'imparfait', 'futur', 'passeCompose', 'conditionnel', 'plusQueParfait', 'passeSimple',
-        'subjonctif', 'futurAnterieur'],
-      verbs: null,
-      persons: {},
-      startLevel: 3
-    },
-    expert: {
-      label: 'Expert',
-      description: 'Les 11 temps, surtout des verbes irréguliers · départ rapide',
-      tenses: ALL_TENSES,
-      verbs: null,
-      irregularBias: 0.7,
-      persons: {},
-      startLevel: 5
-    }
-  };
+  // Niveaux et verbes : voir data/contenu.js (conjugaison.fr), modifiables avec l'éditeur.
+  var DATA = VB.CONTENT.conjugaison.fr;
+  var LEVELS = DATA.levels;
 
   // Temps que l'on confond souvent avec le temps demandé.
   var CONFUSIONS = {
@@ -325,17 +283,18 @@
 
   function createGenerator(options) {
     var level = LEVELS[(options && options.level) || 'debutant'] || LEVELS.debutant;
-    var pool = level.verbs ? VB.FR_VERBS.filter(function (w) { return level.verbs.indexOf(w.inf) >= 0; }) : VB.FR_VERBS;
+    var pool = VB.FR_VERBS.filter(function (w) { return (w.niv || 1) <= (level.niv || 3); });
+    if (!pool.length) pool = VB.FR_VERBS;
     var hard = pool.filter(function (w) { return w.g === 3 || w.irr || w.cg || w.strong || /ier$/.test(w.inf); });
     var recent = [];
 
     function next() {
       var v, tenseId, p, gender, key, tries = 0;
       do {
-        v = level.irregularBias && Math.random() < level.irregularBias ? pick(hard) : pick(pool);
-        tenseId = pick(level.tenses);
+        v = level.irregularBias && hard.length && Math.random() < level.irregularBias ? pick(hard) : pick(pool);
+        tenseId = pick(level.tenses && level.tenses.length ? level.tenses : ['present']);
         var t = C.TENSE_BY_ID[tenseId];
-        var persons = level.persons[tenseId] || [0, 1, 2, 3, 4, 5];
+        var persons = (level.persons && level.persons[tenseId]) || [0, 1, 2, 3, 4, 5];
         // Avec être, on choisit il/elle/ils/elles pour que l'accord soit sans ambiguïté.
         if (t.aux && v.aux === 'etre') persons = persons.filter(function (q) { return q === 2 || q === 5; });
         if (!persons.length) persons = [2, 5];
@@ -370,8 +329,9 @@
     id: 'fr-conjugaison',
     lang: 'fr',
     order: 1,
-    label: 'Conjugaison',
-    description: 'Verbes réguliers et irréguliers, 11 temps',
+    label: DATA.label,
+    description: DATA.description,
+    panelTitle: DATA.panelTitle,
     available: true,
     levels: Object.keys(LEVELS).map(function (id) {
       var l = LEVELS[id];

@@ -5,13 +5,13 @@
  */
 'use strict';
 globalThis.window = globalThis;
+require('../data/contenu.js');
+require('../js/content.js');
 require('../js/themes/registry.js');
-require('../js/themes/fr-conjugaison/verbs.js');
 require('../js/themes/fr-conjugaison/engine.js');
 require('../js/themes/fr-conjugaison/theme.js');
+require('../js/themes/en-tenses/theme.js');
 require('../js/themes/quiz.js');
-['fr-orthographe', 'fr-grammaire', 'fr-syntaxe', 'fr-vocabulaire', 'en-tenses', 'en-spelling', 'en-grammar', 'en-vocabulary']
-  .forEach(function (id) { require('../js/themes/' + id + '/theme.js'); });
 
 var C = globalThis.VB.FrConj;
 var fails = 0, checks = 0;
@@ -254,7 +254,8 @@ EN_TABLES.forEach(function (row) {
 });
 
 // ---------- Banques de questions ----------
-['fr-orthographe', 'fr-grammaire', 'fr-syntaxe', 'fr-vocabulaire', 'en-spelling', 'en-grammar', 'en-vocabulary'].forEach(function (id) {
+globalThis.VB.CONTENT.quiz.forEach(function (def) {
+  var id = def.id;
   var th = globalThis.VB.Themes.get(id);
   var perLevel = [0, 0, 0, 0, 0];
   th.items.forEach(function (it, n) {

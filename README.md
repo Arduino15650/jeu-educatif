@@ -101,6 +101,25 @@ l'encodeur de la borne.
 - Orthographe traditionnelle, celle des manuels (connaître, il naît) ; les verbes à double forme admise
   (payer, préférer…) ne sont pas proposés.
 
+## Modifier le contenu (éditeur)
+
+Tout le contenu du jeu est rangé dans un seul fichier : `data/contenu.js` (questions, verbes, niveaux,
+titres). Pour l'enrichir sans toucher au code, ouvrir **`editeur.html`** dans le navigateur
+(par exemple http://127.0.0.1:8765/editeur.html, ou en double-cliquant sur le fichier) :
+
+- à gauche, choisir une rubrique : un thème à questions, les verbes ou les niveaux de la conjugaison ;
+- **ajouter, modifier, dupliquer ou supprimer** une question ou un verbe, sur tous les champs
+  (phrase, question, notion, bonne réponse, 3 mauvaises réponses, explication, niveau) ;
+- changer le nom, la description, le titre du panneau, l'ordre et la langue d'un thème, ou **créer un nouveau thème** ;
+- pour la conjugaison : réglages de chaque niveau (temps proposés, verbes utilisés, vitesse, part de verbes difficiles),
+  et bouton « Aperçu » qui affiche toutes les formes d'un verbe ;
+- les questions qui posent un problème (réponse trop longue, réponses identiques, champ vide) sont encadrées en rouge.
+
+**Enregistrer** (ou Ctrl + S) garde le travail dans le navigateur, ce qui suffit pour que le jeu l'utilise tout de
+suite sur cet appareil, et écrit le fichier `data/contenu.js` (la première fois, choisir ce fichier dans le dossier du jeu).
+Si le navigateur ne sait pas écrire de fichier, il le télécharge : remplacer alors `data/contenu.js` par celui-ci.
+Pour envoyer le contenu sur le Raspberry Pi : commit + `git pull`, ou copier `contenu.js` dans `data/` sur le Pi.
+« Importer… » recharge un `contenu.js` (sauvegarde ou autre appareil).
 ## Vérifier le contenu
 
 ```
@@ -129,6 +148,8 @@ Le moteur de jeu ne connaît rien à la conjugaison : il reçoit des questions d
 
 ```
 index.html                 écrans du jeu
+editeur.html               éditeur du contenu
+data/contenu.js            TOUT le contenu (questions, verbes, niveaux)
 css/style.css              apparence
 js/config.js               touches et réglages (vitesse, points, nombre de questions)
 js/i18n.js                 textes FR / EN
@@ -140,8 +161,8 @@ js/app.js                  enchaînement des écrans
 js/themes/registry.js      liste des thèmes
 js/themes/quiz.js          moteur commun des thèmes à questions
 js/themes/fr-conjugaison/  verbes, moteur de conjugaison, questions et explications
-js/themes/fr-*/            orthographe, grammaire, syntaxe, vocabulaire (banques de questions)
 js/themes/en-tenses/       moteur de conjugaison anglaise (12 temps)
-js/themes/en-*/            spelling, grammar, vocabulary (banques de questions)
+js/content.js              charge le contenu (fichier ou copie de l'éditeur)
+js/editor.js, css/editor.css  l'éditeur
 tests/run-tests.js         vérification de tout le contenu
 ```
