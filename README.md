@@ -20,10 +20,31 @@ Le jeu est prévu pour un Raspberry Pi (Raspberry Pi OS avec bureau, Pi 4 ou Pi 
    git clone https://github.com/Arduino15650/jeu-educatif.git
    cd jeu-educatif
    ```
-2. Lancer en plein écran : `sh lancer-borne.sh` (Chromium en mode kiosque, mode léger activé).
-   Pour quitter : `Alt + F4`.
-3. Lancement automatique au démarrage de la borne : `sh installer-raspberry.sh` (une seule fois).
-4. Mettre le jeu à jour plus tard : `git pull` dans le dossier `jeu-educatif`.
+2. Installer (une seule fois) : `sh installer-raspberry.sh`. Le script :
+   - installe Node.js si besoin et demande un **mot de passe pour l'éditeur** ;
+   - installe le **serveur du jeu** (service `m-chute-libre`, port 8080), qui démarre tout seul avec le Pi ;
+   - lance le jeu en plein écran à chaque démarrage.
+3. Lancer le jeu tout de suite : `sh lancer-borne.sh` (Chromium en mode kiosque, mode léger). Pour quitter : `Alt + F4`.
+4. Mettre le jeu à jour plus tard : `git pull` dans le dossier `jeu-educatif`, puis `sudo systemctl restart m-chute-libre`.
+
+### Le serveur du Pi
+
+Le serveur (`serveur/serveur.js`, sans dépendance) sert le jeu et l'éditeur à tout le réseau local :
+
+- jeu : `http://<adresse-du-pi>:8080/`
+- éditeur : `http://<adresse-du-pi>:8080/editeur.html`, depuis le Pi ou depuis un PC, une tablette, un téléphone du même réseau
+  (l'adresse s'affiche à la fin de l'installation, ou avec `hostname -I`).
+
+Dans l'éditeur, **Enregistrer** écrit directement `data/contenu.js` sur le Pi ; la borne l'utilise dès la partie suivante.
+Le mot de passe est demandé au premier enregistrement. Chaque version précédente est gardée dans `data/sauvegardes/`
+(les 50 dernières) ; « Plus ▾ → Sauvegardes du serveur » permet d'en recharger une.
+
+- état : `systemctl status m-chute-libre` · journal : `journalctl -u m-chute-libre -f`
+- changer le mot de passe ou le port : `serveur/config.json`, puis `sudo systemctl restart m-chute-libre`
+- sans mot de passe, l'enregistrement n'est possible que depuis le Pi lui-même.
+
+Le contenu modifié sur le Pi n'est pas envoyé sur GitHub. Avant un `git pull` qui toucherait aussi `data/contenu.js`,
+le garder avec `git stash` puis `git stash pop`, ou faire un commit depuis le Pi.
 
 Facultatif : `sudo apt install unclutter` pour cacher le curseur de la souris.
 
@@ -115,6 +136,7 @@ titres). Pour l'enrichir sans toucher au code, ouvrir **`editeur.html`** dans le
   et bouton « Aperçu » qui affiche toutes les formes d'un verbe ;
 - les questions qui posent un problème (réponse trop longue, réponses identiques, champ vide) sont encadrées en rouge.
 
+Ouvert depuis le serveur du Pi, l'éditeur enregistre directement sur le Pi (voir plus haut). Ouvert comme simple fichier :
 **Enregistrer** (ou Ctrl + S) garde le travail dans le navigateur, ce qui suffit pour que le jeu l'utilise tout de
 suite sur cet appareil, et écrit le fichier `data/contenu.js` (la première fois, choisir ce fichier dans le dossier du jeu).
 Si le navigateur ne sait pas écrire de fichier, il le télécharge : remplacer alors `data/contenu.js` par celui-ci.
@@ -162,6 +184,7 @@ js/themes/registry.js      liste des thèmes
 js/themes/quiz.js          moteur commun des thèmes à questions
 js/themes/fr-conjugaison/  verbes, moteur de conjugaison, questions et explications
 js/themes/en-tenses/       moteur de conjugaison anglaise (12 temps)
+serveur/serveur.js         serveur du Pi (jeu, éditeur, enregistrement, sauvegardes)
 js/content.js              charge le contenu (fichier ou copie de l'éditeur)
 js/editor.js, css/editor.css  l'éditeur
 tests/run-tests.js         vérification de tout le contenu

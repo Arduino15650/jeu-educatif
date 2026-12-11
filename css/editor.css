@@ -94,3 +94,4 @@ label.bad input { border-color: #7d2e45; }
   .item-side { width: auto; flex-direction: row; flex-wrap: wrap; }
 }
 [hidden] { display: none !important; }
+.server-only { display: none; } .server-mode .server-only { display: block; } .server-mode #btn-download { display: none; }

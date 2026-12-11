@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+serveur/config.json
+data/sauvegardes/
+data/contenu.js.tmp

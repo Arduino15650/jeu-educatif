@@ -18,6 +18,7 @@
   var view = { kind: 'quiz', id: content.quiz.length ? content.quiz[0].id : null };
   var filter = { level: 0, text: '' };
   var fileHandle = null;
+  var server = null; // réponse de /api/statut quand l'éditeur est ouvert depuis le serveur du Pi
 
   var $ = function (id) { return document.getElementById(id); };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -44,7 +45,7 @@
 
   // ---------------------------------------------------------------- Statut
   function renderStatus() {
-    var src = VB.CONTENT_SOURCE === 'local' ? 'copie enregistrée dans ce navigateur' : 'fichier data/contenu.js';
+    var src = server ? 'serveur (' + location.host + ')' : VB.CONTENT_SOURCE === 'local' ? 'copie enregistrée dans ce navigateur' : 'fichier data/contenu.js';
     var d = dirty();
     $('status').innerHTML = (d ? '<b class="warn">● Modifications non enregistrées</b>' : '<b class="ok">✓ Tout est enregistré</b>') +
       '<span>Contenu chargé depuis : ' + src + '</span>';
@@ -469,11 +470,58 @@
     if (issues.length && !confirm('Points à vérifier :\n\n• ' + issues.slice(0, 12).join('\n• ') +
       (issues.length > 12 ? '\n… et ' + (issues.length - 12) + ' autre(s).' : '') + '\n\nEnregistrer quand même ?')) return;
     stamp();
+    if (server) { saveToServer(); return; }
     try { Store.saveLocal(content); } catch (e) { toast('Copie dans le navigateur impossible : ' + e.message, 'error'); }
     VB.CONTENT_SOURCE = 'local';
     saved = JSON.stringify(content);
     renderStatus();
     writeFile();
+  }
+
+  // ---- Mode serveur : enregistre directement sur le Pi (data/contenu.js + sauvegarde automatique).
+  function password() { try { return sessionStorage.getItem('mcl.mdp') || ''; } catch (e) { return ''; } }
+  function saveToServer(retry) {
+    fetch('api/contenu', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Mot-De-Passe': password() },
+      body: JSON.stringify(content)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; });
+    }).then(function (r) {
+      if (r.status === 401 && server.motDePasse && !retry) {
+        var p = prompt('Mot de passe de l’éditeur (choisi à l’installation du serveur) :');
+        if (p == null) return;
+        try { sessionStorage.setItem('mcl.mdp', p); } catch (e) { /* rien */ }
+        return saveToServer(true);
+      }
+      if (r.status !== 200) {
+        if (r.status === 401) try { sessionStorage.removeItem('mcl.mdp'); } catch (e) { /* rien */ }
+        toast('Non enregistré : ' + ((r.body && r.body.erreur) || ('erreur ' + r.status)), 'error');
+        return;
+      }
+      content.updated = r.body.updated;
+      saved = JSON.stringify(content);
+      try { Store.clearLocal(); } catch (e) { /* rien */ }
+      renderStatus();
+      toast('Enregistré sur le serveur ✓ — le jeu l’utilise dès la prochaine partie (ancienne version sauvegardée).', 'ok');
+    }).catch(function (e) { toast('Serveur injoignable : ' + e.message, 'error'); });
+  }
+  function restoreBackup() {
+    fetch('api/sauvegardes').then(function (r) { return r.json(); }).then(function (list) {
+      if (!list.length) { toast('Aucune sauvegarde pour l’instant (une est créée à chaque enregistrement).'); return; }
+      var lines = list.slice(0, 20).map(function (b, i) {
+        var m = b.nom.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+        return (i + 1) + '. ' + m[3] + '/' + m[2] + '/' + m[1] + ' à ' + m[4] + 'h' + m[5];
+      });
+      var n = prompt('Recharger quelle sauvegarde ? (version AVANT chaque enregistrement)\n\n' + lines.join('\n') + '\n\nNuméro :');
+      var b = list[(+n || 0) - 1];
+      if (!b) return;
+      return fetch('api/sauvegardes/' + b.nom).then(function (r) { return r.json(); }).then(function (obj) {
+        content = obj; syncGlobals(); render();
+        renderStatus();
+        toast('Sauvegarde chargée dans l’éditeur. Clique sur Enregistrer pour la remettre en service.', 'ok');
+      });
+    }).catch(function (e) { toast('Sauvegardes inaccessibles : ' + e.message, 'error'); });
   }
 
   function writeFile() {
@@ -563,5 +611,23 @@
     if (dirty()) { e.preventDefault(); e.returnValue = ''; }
   });
 
+  $('btn-backups').onclick = restoreBackup;
+
   render();
+  // Ouvert depuis le serveur du Pi ? Alors on enregistre directement dessus.
+  if (location.protocol.indexOf('http') === 0) {
+    fetch('api/statut').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+      if (!s || !s.serveur) return;
+      server = s;
+      document.body.classList.add('server-mode');
+      if (VB.CONTENT_SOURCE === 'local') {
+        // Le serveur fait foi : on recharge son contenu (une ancienne copie du navigateur ne doit pas le masquer).
+        return fetch('api/contenu').then(function (r) { return r.json(); }).then(function (c) {
+          Store.clearLocal(); VB.CONTENT_SOURCE = 'file';
+          content = c; saved = JSON.stringify(c); syncGlobals(); render();
+        });
+      }
+      renderStatus();
+    }).catch(function () { /* pas de serveur : mode fichier */ });
+  }
 })();
