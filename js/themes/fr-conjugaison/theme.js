@@ -1,5 +1,5 @@
 /*
- * Mots Chute Libre — thème « Conjugaison » (français).
+ * M Chute Libre — thème « Conjugaison » (français).
  * Génère les questions (sujet + verbe + temps), les fausses réponses plausibles
  * et l'explication de la règle affichée dans l'écran de révision.
  */

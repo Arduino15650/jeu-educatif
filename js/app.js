@@ -1,5 +1,5 @@
 /*
- * Mots Chute Libre — enchaînement des écrans :
+ * M Chute Libre — enchaînement des écrans :
  * accueil → langue → thème → niveau → partie → score → révision des erreurs.
  */
 (function (root) {

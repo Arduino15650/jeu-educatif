@@ -1,5 +1,5 @@
 /*
- * Mots Chute Libre — textes de l'interface (français / anglais).
+ * M Chute Libre — textes de l'interface (français / anglais).
  */
 (function (root) {
   'use strict';

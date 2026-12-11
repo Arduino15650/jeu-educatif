@@ -1,5 +1,5 @@
 /*
- * Mots Chute Libre — entrées : clavier (borne d'arcade) et manette.
+ * M Chute Libre — entrées : clavier (borne d'arcade) et manette.
  * Tout est converti en actions : left, right, up, down, a, b, start, mute.
  */
 (function (root) {
