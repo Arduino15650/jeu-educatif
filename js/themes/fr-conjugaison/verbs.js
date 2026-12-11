@@ -1,5 +1,5 @@
 /*
- * Chute Libre — données des verbes français.
+ * Mots Chute Libre — données des verbes français.
  *
  * Champs :
  *   inf     infinitif

@@ -1,5 +1,5 @@
 /*
- * Chute Libre — petits sons synthétisés (aucun fichier audio nécessaire).
+ * Mots Chute Libre — petits sons synthétisés (aucun fichier audio nécessaire).
  */
 (function (root) {
   'use strict';

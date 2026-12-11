@@ -1,5 +1,5 @@
 /*
- * Chute Libre — menus navigables au joystick (et à la souris).
+ * Mots Chute Libre — menus navigables au joystick (et à la souris).
  */
 (function (root) {
   'use strict';

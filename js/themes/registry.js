@@ -1,5 +1,5 @@
 /*
- * Chute Libre — registre des thèmes.
+ * Mots Chute Libre — registre des thèmes.
  *
  * Un thème est un objet :
  *   {

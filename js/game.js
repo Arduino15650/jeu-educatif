@@ -1,5 +1,5 @@
 /*
- * Chute Libre — moteur de jeu (indépendant du thème).
+ * Mots Chute Libre — moteur de jeu (indépendant du thème).
  *
  * Des pièces de formes variées tombent sur le plateau. Chaque pièce porte une barre horizontale
  * (toujours lisible) qui affiche une des réponses proposées, plus quelques blocs accrochés.
