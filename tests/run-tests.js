@@ -9,6 +9,9 @@ require('../js/themes/registry.js');
 require('../js/themes/fr-conjugaison/verbs.js');
 require('../js/themes/fr-conjugaison/engine.js');
 require('../js/themes/fr-conjugaison/theme.js');
+require('../js/themes/quiz.js');
+['fr-orthographe', 'fr-grammaire', 'fr-syntaxe', 'fr-vocabulaire', 'en-tenses', 'en-spelling', 'en-grammar', 'en-vocabulary']
+  .forEach(function (id) { require('../js/themes/' + id + '/theme.js'); });
 
 var C = globalThis.VB.FrConj;
 var fails = 0, checks = 0;
@@ -212,6 +215,77 @@ var theme = globalThis.VB.Themes.get('fr-conjugaison');
     checks++;
     if (expected !== correct) { fails++; console.log('ÉCHEC  réponse incohérente : ' + JSON.stringify(q.meta)); }
   }
+});
+
+// ---------- Anglais : temps des verbes ----------
+var E = globalThis.VB.EnConj;
+// [verbe, temps, I, you, he, she, we, they]
+var EN_TABLES = [
+  ['be', 'presentSimple', 'am', 'are', 'is', 'is', 'are', 'are'],
+  ['be', 'pastSimple', 'was', 'were', 'was', 'was', 'were', 'were'],
+  ['go', 'presentSimple', 'go', 'go', 'goes', 'goes', 'go', 'go'],
+  ['study', 'presentSimple', 'study', 'study', 'studies', 'studies', 'study', 'study'],
+  ['watch', 'presentSimple', 'watch', 'watch', 'watches', 'watches', 'watch', 'watch'],
+  ['have', 'presentSimple', 'have', 'have', 'has', 'has', 'have', 'have'],
+  ['play', 'presentSimple', 'play', 'play', 'plays', 'plays', 'play', 'play'],
+  ['swim', 'presentContinuous', 'am swimming', 'are swimming', 'is swimming', 'is swimming', 'are swimming', 'are swimming'],
+  ['make', 'pastContinuous', 'was making', 'were making', 'was making', 'was making', 'were making', 'were making'],
+  ['die', 'presentContinuous', 'am dying', 'are dying', 'is dying', 'is dying', 'are dying', 'are dying'],
+  ['see', 'presentContinuous', 'am seeing', 'are seeing', 'is seeing', 'is seeing', 'are seeing', 'are seeing'],
+  ['stop', 'pastSimple', 'stopped', 'stopped', 'stopped', 'stopped', 'stopped', 'stopped'],
+  ['study', 'pastSimple', 'studied', 'studied', 'studied', 'studied', 'studied', 'studied'],
+  ['play', 'pastSimple', 'played', 'played', 'played', 'played', 'played', 'played'],
+  ['live', 'pastSimple', 'lived', 'lived', 'lived', 'lived', 'lived', 'lived'],
+  ['buy', 'pastSimple', 'bought', 'bought', 'bought', 'bought', 'bought', 'bought'],
+  ['go', 'presentPerfect', 'have gone', 'have gone', 'has gone', 'has gone', 'have gone', 'have gone'],
+  ['write', 'pastPerfect', 'had written', 'had written', 'had written', 'had written', 'had written', 'had written'],
+  ['run', 'presentPerfectContinuous', 'have been running', 'have been running', 'has been running', 'has been running', 'have been running', 'have been running'],
+  ['eat', 'futureWill', 'will eat', 'will eat', 'will eat', 'will eat', 'will eat', 'will eat'],
+  ['do', 'goingTo', 'am going to do', 'are going to do', 'is going to do', 'is going to do', 'are going to do', 'are going to do'],
+  ['forget', 'futurePerfect', 'will have forgotten', 'will have forgotten', 'will have forgotten', 'will have forgotten', 'will have forgotten', 'will have forgotten'],
+  ['choose', 'conditionalPerfect', 'would have chosen', 'would have chosen', 'would have chosen', 'would have chosen', 'would have chosen', 'would have chosen'],
+  ['plan', 'conditional', 'would plan', 'would plan', 'would plan', 'would plan', 'would plan', 'would plan']
+];
+EN_TABLES.forEach(function (row) {
+  if (!row[1]) return;
+  var v = E.find(row[0]);
+  if (!v) { checks++; fails++; console.log('ÉCHEC  verbe anglais absent : ' + row[0]); return; }
+  for (var p = 0; p < 6; p++) eq(E.conjugate(v, row[1], p), row[2 + p], row[0] + ' / ' + row[1] + ' / ' + E.SUBJECTS[p]);
+});
+
+// ---------- Banques de questions ----------
+['fr-orthographe', 'fr-grammaire', 'fr-syntaxe', 'fr-vocabulaire', 'en-spelling', 'en-grammar', 'en-vocabulary'].forEach(function (id) {
+  var th = globalThis.VB.Themes.get(id);
+  var perLevel = [0, 0, 0, 0, 0];
+  th.items.forEach(function (it, n) {
+    var label = id + ' #' + n + ' (' + it.a + ')';
+    checks++;
+    var all = [it.a].concat(it.d);
+    var ok = it.d.length === 3 && new Set(all).size === 4 && it.lv >= 1 && it.lv <= 4 && it.e && it.s &&
+      (it.s.split('___').length <= 2) && all.every(function (x) { return x && x.length <= 20; });
+    if (!ok) { fails++; console.log('ÉCHEC  item invalide : ' + label); }
+    perLevel[it.lv]++;
+  });
+  for (var L = 1; L <= 4; L++) {
+    checks++;
+    if (perLevel[L] < 10) { fails++; console.log('ÉCHEC  ' + id + ' : seulement ' + perLevel[L] + ' questions au niveau ' + L); }
+  }
+});
+
+// ---------- Tous les thèmes : questions bien formées ----------
+globalThis.VB.Themes.list('fr').concat(globalThis.VB.Themes.list('en')).forEach(function (th) {
+  if (!th.available) return;
+  th.levels.forEach(function (lv) {
+    var gen = th.createGenerator({ level: lv.id });
+    for (var i = 0; i < 1500; i++) {
+      var q = gen.next();
+      checks++;
+      var bad = q.choices.length !== 4 || new Set(q.choices).size !== 4 || q.choices[q.correctIndex] !== q.answer ||
+        !q.explanation.length || !q.solution || /___/.test(q.solution) ||
+        q.choices.some(function (x) { return x.length > 20; });
+      if (bad) { fails++; console.log('ÉCHEC  ' + th.id + ' / ' + lv.id + ' : ' + JSON.stringify(q.choices) + ' → ' + q.answer); break; }
+    }
+  });
 });
 
 console.log((fails ? '✗ ' : '✓ ') + (checks - fails) + '/' + checks + ' vérifications réussies');

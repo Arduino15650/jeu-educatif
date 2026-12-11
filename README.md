@@ -40,8 +40,16 @@ réduit les particules, pour que le jeu reste fluide sur le Pi.
 Accueil → choix de la langue (FR / EN) → choix du thème → niveau (Débutant, Intermédiaire, Avancé, Expert) → partie
 → score total → révision des erreurs (bonne réponse + explication de la règle).
 
-Étape 1 : seul le thème **Conjugaison (français)** est jouable. Orthographe, grammaire, syntaxe,
-vocabulaire et les thèmes en anglais sont affichés « bientôt ».
+La langue choisie sert à la fois pour l'interface et pour la matière étudiée. Tous les thèmes
+sont jouables, chacun avec 4 niveaux :
+
+| Français | Anglais |
+|---|---|
+| Conjugaison (63 verbes, 11 temps) | Verb tenses (77 verbes, 12 temps) |
+| Orthographe (homophones, pluriels, accords) | Spelling (homophones, plurals, tricky words) |
+| Grammaire (natures, fonctions, temps et modes) | Grammar (articles, prepositions, conditionals, passive…) |
+| Syntaxe (types de phrases, propositions, liens logiques) | Vocabulary (phrasal verbs, false friends, idioms) |
+| Vocabulaire (synonymes, familles, expressions) | |
 
 ## Commandes
 
@@ -60,7 +68,8 @@ l'encodeur de la borne.
 
 ## Règles
 
-- Une consigne apparaît : **sujet + verbe + temps** (ex. « que nous / finir / subjonctif présent »).
+- Une consigne apparaît : **sujet + verbe + temps** pour la conjugaison (ex. « que nous / finir / subjonctif présent »),
+  ou une **phrase à compléter / une question** pour les autres thèmes (ex. « Mon frère ___ un vélo rouge. »).
 - Une pièce tombe. Elle a une forme variée (barre, crochet, chapeau, coupe, éclair…) et une barre
   qui affiche une réponse. Le bouton C la fait pivoter d'un quart de tour, dans tous les sens ;
   quand la barre est verticale, le texte se lit de bas en haut.
@@ -92,23 +101,29 @@ l'encodeur de la borne.
 - Orthographe traditionnelle, celle des manuels (connaître, il naît) ; les verbes à double forme admise
   (payer, préférer…) ne sont pas proposés.
 
-## Vérifier les conjugaisons
+## Vérifier le contenu
 
 ```
 node tests/run-tests.js
 ```
 
-Le test compare le moteur à des tableaux de référence écrits à la main et vérifie que chaque
-question a une seule bonne réponse.
+Le test compare les moteurs de conjugaison (français et anglais) à des tableaux de référence écrits
+à la main, vérifie chaque question des banques (3 fausses réponses différentes, au moins 10 questions
+par niveau, réponses assez courtes pour tenir sur une pièce) et génère des milliers de questions par
+thème et par niveau pour s'assurer qu'il y a toujours une seule bonne réponse.
 
 ## Ajouter un thème ou une langue
 
 Le moteur de jeu ne connaît rien à la conjugaison : il reçoit des questions d'un thème.
 
-1. Créer `js/themes/<id>/theme.js` qui appelle `VB.Themes.register({ id, lang, label, available: true, levels, createGenerator })`
-   (le format d'une question est décrit dans `js/themes/registry.js`).
-2. Ajouter le script dans `index.html`, et retirer l'entrée « bientôt » correspondante dans `registry.js`.
-3. Les textes de l'interface sont dans `js/i18n.js` (français et anglais).
+- **Thème à questions** (le plus simple) : créer `js/themes/<id>/theme.js` avec
+  `VB.QuizTheme.register({ id, lang, label, description, panelTitle, items: [...] })`. Chaque item :
+  `{ lv: 1-4, k: 'notion', s: 'phrase avec ___', a: 'bonne réponse', d: ['faux 1', 'faux 2', 'faux 3'], e: 'explication' }`
+  (voir `js/themes/quiz.js`).
+- **Thème avec un générateur** (comme la conjugaison) : `VB.Themes.register({ id, lang, label, available: true, levels, createGenerator })`,
+  le format d'une question est décrit dans `js/themes/registry.js`.
+- Ajouter ensuite le script dans `index.html` et lancer `node tests/run-tests.js`.
+- Les textes de l'interface sont dans `js/i18n.js` (français et anglais).
 
 ## Structure
 
@@ -123,6 +138,10 @@ js/menu.js                 menus au joystick
 js/game.js                 moteur du jeu (indépendant du thème)
 js/app.js                  enchaînement des écrans
 js/themes/registry.js      liste des thèmes
+js/themes/quiz.js          moteur commun des thèmes à questions
 js/themes/fr-conjugaison/  verbes, moteur de conjugaison, questions et explications
-tests/run-tests.js         vérification des conjugaisons
+js/themes/fr-*/            orthographe, grammaire, syntaxe, vocabulaire (banques de questions)
+js/themes/en-tenses/       moteur de conjugaison anglaise (12 temps)
+js/themes/en-*/            spelling, grammar, vocabulary (banques de questions)
+tests/run-tests.js         vérification de tout le contenu
 ```

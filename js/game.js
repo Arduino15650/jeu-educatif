@@ -389,7 +389,7 @@
   Game.prototype.renderPrompt = function () {
     this.el.prompt.innerHTML = this.q.prompt.map(function (p) {
       return '<div class="prompt-row"><span class="prompt-label">' + esc(p.label) + '</span>' +
-        '<span class="prompt-text">' + esc(p.text) + '</span></div>';
+        '<span class="prompt-text' + (p.cls ? ' ' + p.cls : '') + '">' + esc(p.text) + '</span></div>';
     }).join('');
     this.renderChoices();
   };

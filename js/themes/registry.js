@@ -46,16 +46,6 @@
     }
   };
 
-  // Thèmes prévus pour les prochaines étapes (affichés « bientôt »).
-  var upcoming = [
-    { id: 'fr-orthographe', lang: 'fr', label: 'Orthographe', description: 'Accords, homophones, pluriels', order: 2 },
-    { id: 'fr-grammaire', lang: 'fr', label: 'Grammaire', description: 'Natures et fonctions des mots', order: 3 },
-    { id: 'fr-syntaxe', lang: 'fr', label: 'Syntaxe', description: 'Propositions et types de phrases', order: 4 },
-    { id: 'fr-vocabulaire', lang: 'fr', label: 'Vocabulaire', description: 'Familles de mots, synonymes', order: 5 },
-    { id: 'en-tenses', lang: 'en', label: 'Verb tenses', description: 'Irregular verbs, present perfect…', order: 1 },
-    { id: 'en-spelling', lang: 'en', label: 'Spelling', description: 'Tricky words and plurals', order: 2 },
-    { id: 'en-grammar', lang: 'en', label: 'Grammar', description: 'Articles, prepositions, word order', order: 3 },
-    { id: 'en-vocabulary', lang: 'en', label: 'Vocabulary', description: 'Everyday words and phrasal verbs', order: 4 }
-  ];
-  upcoming.forEach(function (t) { t.available = false; VB.Themes.register(t); });
+  // Les thèmes s'enregistrent eux-mêmes (voir js/themes/*/theme.js). Pour annoncer un thème à venir :
+  // VB.Themes.register({ id: '…', lang: 'fr', label: '…', description: '…', available: false });
 })(typeof window !== 'undefined' ? window : globalThis);

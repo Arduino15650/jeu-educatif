@@ -112,6 +112,7 @@
     $('overlay-ready').classList.add('show');
     $('stones').innerHTML = ''; $('brick').style.display = 'none'; $('ghost').innerHTML = '';
     $('prompt').innerHTML = ''; $('choices').innerHTML = ''; $('feedback').className = '';
+    document.querySelector('.prompt-title').textContent = state.theme.panelTitle || t('conjugate');
     var started = false;
     show('game', function (a) {
       if (!started) {
