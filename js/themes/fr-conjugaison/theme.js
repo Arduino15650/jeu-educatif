@@ -149,6 +149,9 @@
     return out;
   }
 
+  // Une réponse doit tenir dans un bloc du jeu.
+  var MAX_LEN = 20;
+
   function buildChoices(v, tenseId, p, gender, correct) {
     var t = C.TENSE_BY_ID[tenseId];
     var errors = shuffle(errorForms(v, tenseId, p, gender, correct));
@@ -161,7 +164,7 @@
     function take(list) {
       for (var i = 0; i < list.length; i++) {
         var f = list[i];
-        if (f && f !== correct && chosen.indexOf(f) < 0 && f.indexOf('undefined') < 0) { chosen.push(f); return true; }
+        if (f && f.length <= MAX_LEN && f !== correct && chosen.indexOf(f) < 0 && f.indexOf('undefined') < 0) { chosen.push(f); return true; }
       }
       return false;
     }
@@ -301,7 +304,7 @@
         p = pick(persons);
         gender = (p === 2 || p === 5) && Math.random() < 0.5 ? 'f' : 'm';
         key = v.inf + '|' + tenseId + '|' + p;
-      } while (recent.indexOf(key) >= 0 && ++tries < 20);
+      } while ((recent.indexOf(key) >= 0 || C.conjugate(v, tenseId, p, gender).length > MAX_LEN) && ++tries < 40);
       recent.push(key);
       if (recent.length > 12) recent.shift();
 
