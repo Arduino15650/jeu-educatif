@@ -16,7 +16,8 @@ set /p MESSAGE=Qu'est-ce qui change ? (une phrase) :
 if "%MESSAGE%"=="" set MESSAGE=Version %VERSION%
 git add -A
 git commit -m "%MESSAGE%"
-git push || goto erreur
+git pull --no-rebase --no-edit origin main || goto erreur
+git push origin HEAD:main || goto erreur
 git tag v%VERSION% || goto erreur
 git push origin v%VERSION% || goto erreur
 echo.
