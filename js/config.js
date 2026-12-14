@@ -37,9 +37,13 @@
     },
 
     GAME: {
-      cols: 10,               // largeur du plateau (cases)
-      rows: 16,               // hauteur du plateau (cases)
-      cell: 42,               // taille d'une case en pixels (rows × cell ≤ 672)
+      cols: 14,               // largeur du plateau (cases)
+      rows: 22,               // hauteur du plateau (cases)
+      cell: 30,               // taille d'une case en pixels (rows × cell ≤ 672, cols × cell ≤ 440)
+      minFont: 15,            // taille de police minimale visée sur les pièces (px) : fixe la longueur des barres
+      maxFont: 20,            // taille de police maximale sur les pièces
+      maxBar: 7,              // longueur maximale d'une barre-réponse (cases)
+      buildEvery: 3,          // un bloc de construction (sans mot) toutes les N questions (0 = jamais)
       questionsPerGame: 30,   // la partie s'arrête après ce nombre de questions (0 = illimité)
       startInterval: 1400,    // ms entre deux pas de chute au niveau 1 (plus grand = plus lent)
       speedFactor: 0.92,      // multiplicateur de l'intervalle à chaque niveau

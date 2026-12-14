@@ -123,10 +123,15 @@ l'encodeur de la borne.
 
 - Une consigne apparaît : **sujet + verbe + temps** pour la conjugaison (ex. « que nous / finir / subjonctif présent »),
   ou une **phrase à compléter / une question** pour les autres thèmes (ex. « Mon frère ___ un vélo rouge. »).
-- Une pièce tombe. Elle a une forme variée (barre, crochet, chapeau, coupe, éclair…) et une barre
-  qui affiche une réponse. Le bouton C la fait pivoter d'un quart de tour, dans tous les sens ;
+- Le plateau fait 14 × 22 petites cases : la barre-réponse s'allonge selon le mot (2 à 7 cases),
+  ce qui laisse de la place pour beaucoup plus de mots empilés.
+- Une pièce tombe. Elle a une forme de construction (poutre, équerre, grue, pignon, cheminée, créneau,
+  escalier, linteau, contrefort) et une barre qui affiche une réponse. Le bouton C la fait pivoter d'un quart de tour, dans tous les sens ;
   quand la barre est verticale, le texte se lit de bas en haut.
 - Change la réponse jusqu'à la bonne forme, place la pièce et pose-la.
+- **Blocs de construction** : toutes les 3 questions, un bloc de 4 cases sans mot (madrier, pavé, tréteau,
+  équerre, potence, marche, contremarche) tombe pour aider à boucher les trous et compléter des lignes.
+  Il ne compte pas comme une question. Réglage : `buildEvery` dans `js/config.js` (0 = désactivé).
 - **Bonne réponse** : points (× niveau, + bonus si tu lâches la pièce tôt, + bonus de série) ;
   la pièce se pose en couleur.
 - **Erreur** : −50 points, la pièce se pose en pierre grise (la forme fautive reste barrée).
