@@ -8,9 +8,10 @@
  * - au lancement, cherche une nouvelle version sur GitHub (Releases) et l'installe.
  *
  * Raccourcis : F11 plein écran · Ctrl+E éditeur · Ctrl+R recharger · Ctrl+Q ou Alt+F4 quitter.
+ * Sur l'écran d'accueil du jeu : bouton « Quitter ».
  */
 'use strict';
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -81,7 +82,10 @@ function openGame() {
   gameWin = new BrowserWindow({
     width: 1280, height: 800, fullscreen: true, backgroundColor: '#000000',
     autoHideMenuBar: true, icon: ICON, title: 'M Chute Libre',
-    webPreferences: { contextIsolation: true, sandbox: true, autoplayPolicy: 'no-user-gesture-required' }
+    webPreferences: {
+      contextIsolation: true, sandbox: true, autoplayPolicy: 'no-user-gesture-required',
+      preload: path.join(__dirname, 'preload.js')
+    }
   });
   gameWin.loadURL(base);
   gameWin.on('closed', () => { gameWin = null; app.quit(); });
@@ -100,8 +104,33 @@ function openEditor() {
   keepInside(editorWin);
 }
 
+// Raccourcis traités AVANT le jeu : le jeu utilise Alt et Ctrl comme boutons de la borne
+// et bloque ces touches, ce qui empêchait Alt+F4 de fermer la fenêtre en plein écran.
+function shortcuts(win) {
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return;
+    const key = (input.key || '').toLowerCase();
+    const ctrl = input.control || input.meta;
+    if (input.alt && key === 'f4') { e.preventDefault(); win.close(); }
+    else if (ctrl && key === 'q') { e.preventDefault(); askQuit(win); }
+    else if (key === 'f11') { e.preventDefault(); win.setFullScreen(!win.isFullScreen()); }
+    else if (ctrl && key === 'e') { e.preventDefault(); openEditor(); }
+    else if (ctrl && key === 'r') { e.preventDefault(); win.reload(); }
+  });
+}
+
+function askQuit(win) {
+  const r = dialog.showMessageBoxSync(win || undefined, {
+    type: 'question', title: 'M Chute Libre', message: 'Quitter M Chute Libre ?',
+    buttons: ['Quitter', 'Continuer à jouer'], defaultId: 0, cancelId: 1, noLink: true
+  });
+  if (r === 0) app.quit();
+}
+ipcMain.on('mcl-quitter', (e) => askQuit(BrowserWindow.fromWebContents(e.sender)));
+
 // Les liens du jeu restent dans l'application ; les liens vers Internet s'ouvrent dans le navigateur.
 function keepInside(win) {
+  shortcuts(win);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith(base)) {
       if (url.indexOf('editeur.html') >= 0) openEditor();
@@ -136,7 +165,7 @@ function buildMenu() {
       { label: 'Rechercher une mise à jour', click: () => checkUpdates(true) },
       { label: 'Version ' + app.getVersion(), enabled: false },
       { type: 'separator' },
-      { label: 'Quitter', accelerator: 'CmdOrCtrl+Q', click: () => app.quit() }
+      { label: 'Quitter', accelerator: 'CmdOrCtrl+Q', click: () => askQuit(focused()) }
     ] },
     { label: 'Édition', submenu: [
       { role: 'undo', label: 'Annuler' }, { role: 'redo', label: 'Rétablir' }, { type: 'separator' },

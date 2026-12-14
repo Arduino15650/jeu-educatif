@@ -9,6 +9,7 @@
     fr: {
       tagline: 'Fais tomber la bonne forme !',
       pressStart: 'Appuie sur A ou START',
+      quitApp: 'Quitter',
       best: 'Record : {score}',
       chooseLang: 'Choisis ta langue',
       chooseTheme: 'Choisis un thème',
@@ -69,6 +70,7 @@
     en: {
       tagline: 'Drop the right form!',
       pressStart: 'Press A or START',
+      quitApp: 'Quit',
       best: 'High score: {score}',
       chooseLang: 'Choose your language',
       chooseTheme: 'Choose a topic',
