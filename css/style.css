@@ -306,3 +306,11 @@ body.lite *, body.lite *::before, body.lite *::after { box-shadow: none !importa
 body.lite .logo { filter: none; }
 body.lite .home-rain { display: none; }
 body.lite #brick { transition: none; }
+/* Blocs de construction (sans mot) : briques à tenon, pour les distinguer des pièces-réponses */
+#brick .pc.build, .cell.build {
+  background:
+    radial-gradient(circle at 50% 50%, var(--hi) 0 22%, var(--lo) 24% 30%, transparent 32%),
+    linear-gradient(180deg, var(--hi), var(--mid) 50%, var(--lo));
+}
+.build-note .prompt-label { color: var(--gold); }
+.choices-card.is-build .choices-hint { visibility: hidden; }
