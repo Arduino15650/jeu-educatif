@@ -53,6 +53,6 @@
       "language": "1036",
       "deleteAppDataOnUninstall": false
     },
-    "publish": [{ "provider": "github", "owner": "Arduino15650", "repo": "jeu-educatif", "releaseType": "release" }]
+    "publish": [{ "provider": "github", "owner": "Arduino15650", "repo": "jeu-educatif", "releaseType": "draft" }]
   }
 }
