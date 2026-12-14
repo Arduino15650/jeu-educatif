@@ -51,6 +51,37 @@ Facultatif : `sudo apt install unclutter` pour cacher le curseur de la souris.
 Le **mode léger** (`index.html?lite`) retire les ombres floues et la pluie de mots de l'accueil, et
 réduit les particules, pour que le jeu reste fluide sur le Pi.
 
+### Sur un PC Windows : l'application installable (.exe)
+
+1. Télécharger `M-Chute-Libre-Setup-x.y.z.exe` dans les
+   [Releases](https://github.com/Arduino15650/jeu-educatif/releases/latest) et le lancer.
+   Windows peut afficher « Windows a protégé votre ordinateur » (l'installateur n'est pas signé) :
+   cliquer sur **Informations complémentaires → Exécuter quand même**.
+2. Une icône **M Chute Libre** apparaît sur le bureau. Le jeu s'ouvre en plein écran, sans navigateur.
+
+Raccourcis : `F11` plein écran / fenêtre · `Ctrl + E` éditeur du contenu · `Ctrl + R` recharger · `Ctrl + Q` ou `Alt + F4` quitter.
+La touche `Alt` affiche le menu (dossier du contenu, recherche de mise à jour, numéro de version).
+
+- **Contenu** : l'éditeur (`Ctrl + E`) enregistre directement sur le PC, dans `%APPDATA%\M Chute Libre\donnees\contenu.js`
+  (sauvegardes dans `sauvegardes\`). Ce fichier n'est jamais écrasé par une mise à jour. Si une nouvelle version apporte
+  un nouveau contenu alors que vous avez modifié le vôtre, le jeu demande lequel garder.
+- **Mises à jour** : à chaque lancement (avec Internet), le jeu regarde s'il existe une version plus récente dans les
+  Releases, la télécharge et propose de redémarrer pour l'installer.
+
+#### Publier une nouvelle version
+
+1. Modifier le jeu dans le dossier `jeu-educatif` du PC.
+2. Double-cliquer sur **`publier-version.bat`**, taper le nouveau numéro (par ex. `1.0.1`, toujours plus grand que le
+   précédent) et une phrase qui dit ce qui change. Le script envoie tout sur GitHub et pose l'étiquette `v1.0.1`.
+   (À la main : `git push`, puis `git tag v1.0.1` et `git push origin v1.0.1`.)
+3. GitHub fabrique l'installateur tout seul (environ 10 minutes, à suivre dans l'onglet
+   [Actions](https://github.com/Arduino15650/jeu-educatif/actions)) et le publie dans les Releases.
+4. Les PC où le jeu est installé se mettent à jour à leur prochain lancement.
+
+Pour les développeurs : `npm install` puis `npm start` lance l'application sans l'installer ;
+la fabrication est décrite dans `.github/workflows/installateur-windows.yml` et la section `build` de `package.json`.
+Le code propre à Windows est dans `electron/main.js` ; il réutilise le serveur du Pi (`serveur/serveur.js`).
+
 ### Sur un PC (pour tester)
 
 - Double-cliquer sur `index.html` (il s'ouvre dans le navigateur).
