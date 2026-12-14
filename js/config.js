@@ -41,10 +41,10 @@
       rows: 16,               // hauteur du plateau (cases)
       cell: 42,               // taille d'une case en pixels (rows × cell ≤ 672)
       questionsPerGame: 30,   // la partie s'arrête après ce nombre de questions (0 = illimité)
-      startInterval: 900,     // ms entre deux pas de chute au niveau 1
-      speedFactor: 0.86,      // multiplicateur de l'intervalle à chaque niveau
-      minInterval: 110,
-      correctPerLevel: 4,     // bonnes réponses pour passer au niveau suivant
+      startInterval: 1400,    // ms entre deux pas de chute au niveau 1 (plus grand = plus lent)
+      speedFactor: 0.92,      // multiplicateur de l'intervalle à chaque niveau
+      minInterval: 250,
+      correctPerLevel: 5,     // bonnes réponses pour passer au niveau suivant
       softDropFactor: 10,     // ▼ fait tomber la brique N fois plus vite
       pointsCorrect: 100,     // × niveau
       pointsWrong: -50,
