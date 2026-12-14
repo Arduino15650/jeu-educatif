@@ -11,6 +11,9 @@
  *            ou variables d'environnement PORT et MCL_MOT_DE_PASSE.
  * Sans mot de passe, on ne peut enregistrer que depuis le Pi lui-même.
  * Aucune dépendance : Node.js 18 ou plus suffit.
+ *
+ * Utilisé aussi par la version Windows (dossier electron/) : require('./serveur').demarrer({...})
+ * avec un dossier de données à part (le contenu modifié n'est pas écrasé par les mises à jour).
  */
 'use strict';
 const http = require('http');
@@ -20,8 +23,9 @@ const crypto = require('crypto');
 const os = require('os');
 
 const ROOT = path.resolve(__dirname, '..');
-const DATA = path.join(ROOT, 'data', 'contenu.js');
-const BACKUPS = path.join(ROOT, 'data', 'sauvegardes');
+// Dossier des données modifiables (contenu.js + sauvegardes). Par défaut : data/ du jeu.
+let DATA = path.join(ROOT, 'data', 'contenu.js');
+let BACKUPS = path.join(ROOT, 'data', 'sauvegardes');
 const KEEP_BACKUPS = 50;
 const MAX_BODY = 5 * 1024 * 1024;
 const { serialize } = require(path.join(ROOT, 'tools', 'exporter-contenu.js'));
@@ -34,7 +38,7 @@ function readConfig() {
     password: process.env.MCL_MOT_DE_PASSE || cfg.motDePasse || ''
   };
 }
-const CONFIG = readConfig();
+let CONFIG = readConfig();
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -42,7 +46,7 @@ const TYPES = {
   '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.md': 'text/plain; charset=utf-8'
 };
 // Dossiers et fichiers jamais servis.
-const HIDDEN = /(^|\/)(\.git|\.github|node_modules|serveur|tests|sauvegardes)(\/|$)|(^|\/)\./;
+const HIDDEN = /(^|\/)(\.git|\.github|node_modules|serveur|tests|sauvegardes|electron|build|dist)(\/|$)|(^|\/)\./;
 
 // ------------------------------------------------------------------ contenu
 function parseContent(text) {
@@ -144,8 +148,9 @@ async function api(req, res, p) {
 function serveFile(req, res, p) {
   if (p === '/') p = '/index.html';
   if (HIDDEN.test(p)) return send(res, 404, '404', 'text/plain');
-  const f = path.resolve(ROOT, '.' + p);
-  if (f !== ROOT && !f.startsWith(ROOT + path.sep)) return send(res, 403, '403', 'text/plain');
+  // Le contenu vient toujours du dossier de données (il peut être ailleurs que le jeu).
+  const f = p === '/data/contenu.js' ? DATA : path.resolve(ROOT, '.' + p);
+  if (f !== DATA && f !== ROOT && !f.startsWith(ROOT + path.sep)) return send(res, 403, '403', 'text/plain');
   fs.stat(f, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Page introuvable', 'text/plain; charset=utf-8');
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -153,7 +158,7 @@ function serveFile(req, res, p) {
   });
 }
 
-const server = http.createServer((req, res) => {
+function handler(req, res) {
   let p;
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch (e) { return send(res, 400, '400', 'text/plain'); }
   if (p.startsWith('/api/')) {
@@ -162,15 +167,43 @@ const server = http.createServer((req, res) => {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, '405', 'text/plain');
   serveFile(req, res, p);
-});
+}
 
-server.listen(CONFIG.port, '0.0.0.0', () => {
-  const ips = [];
-  Object.values(os.networkInterfaces()).forEach((list) => (list || []).forEach((n) => {
-    if (n.family === 'IPv4' && !n.internal) ips.push(n.address);
-  }));
-  console.log('M Chute Libre — serveur prêt sur le port ' + CONFIG.port);
-  console.log('  Jeu     : http://localhost:' + CONFIG.port + '/');
-  ips.forEach((ip) => console.log('  Éditeur : http://' + ip + ':' + CONFIG.port + '/editeur.html'));
-  console.log(CONFIG.password ? '  Enregistrement protégé par mot de passe.' : '  Pas de mot de passe : enregistrement seulement depuis le Pi.');
-});
+/*
+ * Démarre le serveur. Options (toutes facultatives) :
+ *   port      : port d'écoute (0 = un port libre au hasard)
+ *   hote      : adresse d'écoute ('0.0.0.0' = tout le réseau, '127.0.0.1' = ce PC seulement)
+ *   donnees   : dossier où se trouvent contenu.js et sauvegardes/
+ *   motDePasse: mot de passe de l'éditeur ('' = enregistrement seulement depuis cet appareil)
+ * Renvoie une promesse { server, port }.
+ */
+function demarrer(opts) {
+  opts = opts || {};
+  if (opts.donnees) {
+    DATA = path.join(opts.donnees, 'contenu.js');
+    BACKUPS = path.join(opts.donnees, 'sauvegardes');
+  }
+  if (opts.port !== undefined) CONFIG.port = opts.port;
+  if (opts.motDePasse !== undefined) CONFIG.password = opts.motDePasse;
+  const hote = opts.hote || '0.0.0.0';
+  return new Promise((resolve, reject) => {
+    const server = http.createServer(handler);
+    server.once('error', reject);
+    server.listen(CONFIG.port, hote, () => resolve({ server, port: server.address().port }));
+  });
+}
+
+module.exports = { demarrer };
+
+if (require.main === module) {
+  demarrer().then(() => {
+    const ips = [];
+    Object.values(os.networkInterfaces()).forEach((list) => (list || []).forEach((n) => {
+      if (n.family === 'IPv4' && !n.internal) ips.push(n.address);
+    }));
+    console.log('M Chute Libre — serveur prêt sur le port ' + CONFIG.port);
+    console.log('  Jeu     : http://localhost:' + CONFIG.port + '/');
+    ips.forEach((ip) => console.log('  Éditeur : http://' + ip + ':' + CONFIG.port + '/editeur.html'));
+    console.log(CONFIG.password ? '  Enregistrement protégé par mot de passe.' : '  Pas de mot de passe : enregistrement seulement depuis le Pi.');
+  }).catch((e) => { console.error('Démarrage impossible : ' + e.message); process.exit(1); });
+}

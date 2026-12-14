@@ -1,0 +1,58 @@
+{
+  "name": "m-chute-libre",
+  "productName": "M Chute Libre",
+  "version": "1.0.0",
+  "description": "Jeu d'arcade éducatif : conjugaison, orthographe, grammaire, syntaxe, vocabulaire (FR / EN).",
+  "author": "Arduino15650",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "electron/main.js",
+  "repository": { "type": "git", "url": "https://github.com/Arduino15650/jeu-educatif.git" },
+  "scripts": {
+    "start": "electron .",
+    "serveur": "node serveur/serveur.js",
+    "test": "node tests/run-tests.js",
+    "installateur": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.arduino15650.mchutelibre",
+    "productName": "M Chute Libre",
+    "executableName": "M Chute Libre",
+    "artifactName": "M-Chute-Libre-Setup-${version}.${ext}",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": [
+      "index.html",
+      "editeur.html",
+      "css/**",
+      "js/**",
+      "data/contenu.js",
+      "serveur/serveur.js",
+      "tools/exporter-contenu.js",
+      "electron/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "M Chute Libre",
+      "language": "1036",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [{ "provider": "github", "owner": "Arduino15650", "repo": "jeu-educatif", "releaseType": "release" }]
+  }
+}

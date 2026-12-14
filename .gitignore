@@ -5,3 +5,4 @@ Thumbs.db
 serveur/config.json
 data/sauvegardes/
 data/contenu.js.tmp
+dist/
