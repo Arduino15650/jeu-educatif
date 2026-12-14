@@ -59,6 +59,7 @@ réduit les particules, pour que le jeu reste fluide sur le Pi.
    cliquer sur **Informations complémentaires → Exécuter quand même**.
 2. Une icône **M Chute Libre** apparaît sur le bureau. Le jeu s'ouvre en plein écran, sans navigateur.
 
+Pour quitter : bouton **Quitter** en haut à droite de l'écran d'accueil, ou `Alt + F4`, ou `Ctrl + Q`.
 Raccourcis : `F11` plein écran / fenêtre · `Ctrl + E` éditeur du contenu · `Ctrl + R` recharger · `Ctrl + Q` ou `Alt + F4` quitter.
 La touche `Alt` affiche le menu (dossier du contenu, recherche de mise à jour, numéro de version).
 

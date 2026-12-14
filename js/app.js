@@ -40,6 +40,12 @@
     return best;
   }
 
+  // Version Windows installée : bouton « Quitter » sur l'accueil (absent dans un navigateur et sur le Pi).
+  if (window.MCL_APP && $('btn-quit')) {
+    $('btn-quit').hidden = false;
+    $('btn-quit').addEventListener('click', function () { window.MCL_APP.quitter(); });
+  }
+
   function goHome() {
     VB.I18n.set(state.lang);
     var best = overallBest();

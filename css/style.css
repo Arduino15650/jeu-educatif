@@ -53,6 +53,10 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
 .logo span:last-child { color: var(--cyan); text-shadow: 0 0 24px rgba(57, 230, 255, 0.55), 6px 6px 0 #0d3e66; }
 .tagline { font-size: 30px; margin: 18px 0 60px; color: var(--ink); position: relative; z-index: 1; }
 .press-start { font-size: 26px; font-weight: 700; color: var(--pink); letter-spacing: 1px; position: relative; z-index: 1; }
+.btn-quit { position: absolute; top: 24px; right: 28px; z-index: 2; font: inherit; font-size: 20px; font-weight: 700; color: var(--ink);
+  background: #12143a; border: 2px solid rgba(255,255,255,.35); border-radius: 12px; padding: 10px 20px; cursor: pointer; }
+.btn-quit:hover, .btn-quit:focus-visible { background: var(--pink); border-color: var(--pink); color: #fff; outline: none; }
+.btn-quit[hidden] { display: none; }
 .best { color: var(--gold); font-size: 22px; margin-top: 20px; position: relative; z-index: 1; min-height: 1em; }
 .home-rain { position: absolute; inset: 0; overflow: hidden; opacity: 0.22; }
 .home-rain span {
