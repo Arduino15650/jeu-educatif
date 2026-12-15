@@ -52,7 +52,7 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
 .logo span:first-child { color: var(--gold); text-shadow: 0 0 24px rgba(255, 210, 63, 0.55), 6px 6px 0 #6b3d00; }
 .logo span:last-child { color: var(--cyan); text-shadow: 0 0 24px rgba(57, 230, 255, 0.55), 6px 6px 0 #0d3e66; }
 .tagline { font-size: 30px; margin: 18px 0 60px; color: var(--ink); position: relative; z-index: 1; }
-.press-start { font-size: 26px; font-weight: 700; color: var(--pink); letter-spacing: 1px; position: relative; z-index: 1; }
+.press-start { cursor: pointer; font-size: 26px; font-weight: 700; color: var(--pink); letter-spacing: 1px; position: relative; z-index: 1; }
 .btn-quit { position: absolute; top: 24px; right: 28px; z-index: 2; font: inherit; font-size: 20px; font-weight: 700; color: var(--ink);
   background: #12143a; border: 2px solid rgba(255,255,255,.35); border-radius: 12px; padding: 10px 20px; cursor: pointer; }
 .btn-quit:hover, .btn-quit:focus-visible { background: var(--pink); border-color: var(--pink); color: #fff; outline: none; }
@@ -241,6 +241,10 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
 .fb-extra { font-size: 20px; font-weight: 800; color: var(--cyan); margin-top: 4px; }
 
 .stat { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 12px 18px; flex: 1; }
+/* Colonne de droite : cartes à leur taille (plus de case Score à moitié vide), espace réparti entre les blocs. */
+.panel-right { justify-content: space-between; }
+.panel-right > .stat { flex: 0 0 auto; }
+.panel-right .controls { margin-top: 0; }
 .stat-row { display: flex; gap: 14px; }
 .stat-value { font-size: 44px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
 .stat-value.small { font-size: 30px; color: var(--ink); }
@@ -313,4 +317,9 @@ body.lite #brick { transition: none; }
     linear-gradient(180deg, var(--hi), var(--mid) 50%, var(--lo));
 }
 .build-note .prompt-label { color: var(--gold); }
-.choices-card.is-build .choices-hint { visibility: hidden; }
+.choices-card.is-build { display: none; } /* bloc sans question : pas de carte « Réponses » vide */
+
+/* ---------- Retours à la ligne (charte : une ligne si elle tient, sinon lignes équilibrées, jamais de mot seul) ---------- */
+.menu-item .mi-sub, .menu-item .mi-label, .tagline, .hint, .toast, .screen-title, .prompt-text, .choices-hint,
+.fb-title, .fb-extra, .review-prompt span, .ra s, .ra strong, .review-empty, .record { text-wrap: balance; }
+.overlay-box p, .review-rule li, .controls span, .prompt-text.question { text-wrap: pretty; }
