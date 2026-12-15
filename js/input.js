@@ -58,6 +58,8 @@
       if (ay > G.axisThreshold) now.down = true;
     }
     Object.keys(now).forEach(function (a) { if (!padPrev[a]) press(a); });
+    // Une manette sert : on affiche les noms des boutons (A, B, C, START) plutôt que les touches du clavier.
+    if (Object.keys(now).length && VB.I18n && VB.I18n.mode !== 'borne') VB.I18n.setMode('borne');
     ['a', 'b', 'c', 'start', 'up', 'down', 'left', 'right'].forEach(function (a) {
       if (padPrev[a] && !now[a]) held['pad_' + a] = false;
       if (now[a]) held['pad_' + a] = true;
