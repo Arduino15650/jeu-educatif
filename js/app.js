@@ -222,6 +222,15 @@
     });
   }
 
+  // ---------- Pause automatique ----------
+  // Fenêtre quittée (autre onglet, notification, Alt+Tab) : la partie se met en pause toute seule.
+  function autoPause() {
+    var g = state.game;
+    if (state.screen === 'game' && g && g.running) g.pause();
+  }
+  root.addEventListener('blur', autoPause);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); });
+
   // ---------- Démarrage ----------
   VB.Input.on(function (action) {
     if (action === 'mute') { VB.Sound.toggle(); return true; }
