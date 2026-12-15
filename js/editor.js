@@ -34,6 +34,45 @@
     clearTimeout(toast.timer);
     toast.timer = setTimeout(function () { t.className = 'toast'; }, kind === 'error' ? 6000 : 3500);
   }
+  /*
+   * Petite fenêtre de question dans la page (remplace prompt(), qui ne marche pas dans la version Windows).
+   * opts : { title, text, input: { type, value, placeholder } | null, choices: [{ label, value }] | null, ok }
+   * Renvoie une promesse : le texte tapé, la valeur du choix, ou null si on annule.
+   */
+  function ask(opts) {
+    return new Promise(function (resolve) {
+      var d = document.createElement('dialog');
+      d.className = 'ask';
+      var html = '<form method="dialog"><h2>' + esc(opts.title) + '</h2>' + (opts.text ? '<p>' + esc(opts.text) + '</p>' : '');
+      if (opts.input) {
+        html += '<input name="v" type="' + (opts.input.type || 'text') + '" value="' + esc(opts.input.value || '') + '"' +
+          ' placeholder="' + esc(opts.input.placeholder || '') + '" autocomplete="off">';
+      }
+      if (opts.choices) {
+        html += '<div class="ask-choices">' + opts.choices.map(function (c, i) {
+          return '<button type="button" data-i="' + i + '">' + esc(c.label) + '</button>';
+        }).join('') + '</div>';
+      }
+      html += '<div class="ask-actions"><button type="button" data-cancel>Annuler</button>' +
+        (opts.input ? '<button type="submit" class="primary">' + esc(opts.ok || 'OK') + '</button>' : '') + '</div></form>';
+      d.innerHTML = html;
+      var done = false;
+      function finish(v) { if (done) return; done = true; d.close(); d.remove(); resolve(v); }
+      d.querySelector('[data-cancel]').onclick = function () { finish(null); };
+      d.addEventListener('cancel', function (e) { e.preventDefault(); finish(null); });
+      d.querySelector('form').onsubmit = function (e) {
+        e.preventDefault();
+        if (opts.input) finish(d.querySelector('input').value);
+      };
+      Array.prototype.forEach.call(d.querySelectorAll('[data-i]'), function (b) {
+        b.onclick = function () { finish(opts.choices[+b.getAttribute('data-i')].value); };
+      });
+      document.body.appendChild(d);
+      d.showModal();
+      var first = d.querySelector('input') || d.querySelector('[data-i]');
+      if (first) first.focus();
+    });
+  }
   function syncGlobals() {
     VB.CONTENT = content;
     VB.FR_VERBS = content.conjugaison.fr.verbs;
@@ -215,9 +254,16 @@
   }
 
   function newTheme() {
-    var label = prompt('Nom du nouveau thème (ex. : Géographie, Accords, Idioms…)');
-    if (!label || !label.trim()) return;
-    var lang = (prompt('Langue du thème : fr ou en ?', 'fr') || 'fr').trim().toLowerCase() === 'en' ? 'en' : 'fr';
+    var label;
+    ask({ title: 'Nouveau thème à questions', text: 'Nom du thème (ex. : Géographie, Accords, Idioms…)', input: { value: '' }, ok: 'Continuer' })
+      .then(function (v) {
+        if (!v || !v.trim()) return null;
+        label = v;
+        return ask({ title: 'Langue du thème « ' + v.trim() + ' »', choices: [{ label: 'Français', value: 'fr' }, { label: 'Anglais', value: 'en' }] });
+      })
+      .then(function (lang) { if (lang) createTheme(label, lang); });
+  }
+  function createTheme(label, lang) {
     var base = lang + '-' + label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     var id = base, n = 2;
     var taken = function (x) { return content.quiz.some(function (t) { return t.id === x; }) || x === 'fr-conjugaison' || x === 'en-tenses'; };
@@ -489,10 +535,12 @@
       return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; });
     }).then(function (r) {
       if (r.status === 401 && server.motDePasse && !retry) {
-        var p = prompt('Mot de passe de l’éditeur (choisi à l’installation du serveur) :');
-        if (p == null) return;
-        try { sessionStorage.setItem('mcl.mdp', p); } catch (e) { /* rien */ }
-        return saveToServer(true);
+        return ask({ title: 'Mot de passe de l’éditeur', text: 'Celui choisi à l’installation du serveur.', input: { type: 'password' }, ok: 'Enregistrer' })
+          .then(function (p) {
+            if (p == null) return;
+            try { sessionStorage.setItem('mcl.mdp', p); } catch (e) { /* rien */ }
+            return saveToServer(true);
+          });
       }
       if (r.status !== 200) {
         if (r.status === 401) try { sessionStorage.removeItem('mcl.mdp'); } catch (e) { /* rien */ }
@@ -509,19 +557,20 @@
   function restoreBackup() {
     fetch('api/sauvegardes').then(function (r) { return r.json(); }).then(function (list) {
       if (!list.length) { toast('Aucune sauvegarde pour l’instant (une est créée à chaque enregistrement).'); return; }
-      var lines = list.slice(0, 20).map(function (b, i) {
+      var choices = list.slice(0, 20).map(function (b) {
         var m = b.nom.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
-        return (i + 1) + '. ' + m[3] + '/' + m[2] + '/' + m[1] + ' à ' + m[4] + 'h' + m[5];
+        return { label: m[3] + '/' + m[2] + '/' + m[1] + ' à ' + m[4] + 'h' + m[5], value: b };
       });
-      var n = prompt('Recharger quelle sauvegarde ? (version AVANT chaque enregistrement)\n\n' + lines.join('\n') + '\n\nNuméro :');
-      var b = list[(+n || 0) - 1];
-      if (!b) return;
-      return fetch('api/sauvegardes/' + b.nom).then(function (r) { return r.json(); }).then(function (obj) {
-        content = obj; syncGlobals(); render();
-        renderStatus();
-        toast('Sauvegarde chargée dans l’éditeur. Clique sur Enregistrer pour la remettre en service.', 'ok');
-      });
+      return ask({ title: 'Recharger une sauvegarde', text: 'Chaque sauvegarde est la version d’AVANT un enregistrement (la plus récente en premier).', choices: choices })
+        .then(function (b) { if (b) return loadBackup(b); });
     }).catch(function (e) { toast('Sauvegardes inaccessibles : ' + e.message, 'error'); });
+  }
+  function loadBackup(b) {
+    return fetch('api/sauvegardes/' + b.nom).then(function (r) { return r.json(); }).then(function (obj) {
+      content = obj; syncGlobals(); render();
+      renderStatus();
+      toast('Sauvegarde chargée dans l’éditeur. Clique sur Enregistrer pour la remettre en service.', 'ok');
+    }).catch(function (e) { toast('Sauvegarde illisible : ' + e.message, 'error'); });
   }
 
   function writeFile() {
