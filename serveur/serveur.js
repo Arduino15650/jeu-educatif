@@ -92,6 +92,8 @@ function isLocal(req) {
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 }
 function allowed(req) {
+  // Version Windows : le mot de passe est vérifié par l'application (empreinte gardée dans le dossier des données).
+  if (CONFIG.verify) return !!CONFIG.verify(String(req.headers['x-mot-de-passe'] || ''));
   if (!CONFIG.password) return isLocal(req);
   const given = Buffer.from(String(req.headers['x-mot-de-passe'] || ''));
   const want = Buffer.from(CONFIG.password);
@@ -118,12 +120,13 @@ function readBody(req) {
 
 async function api(req, res, p) {
   if (p === '/api/statut' && req.method === 'GET') {
-    return send(res, 200, { serveur: true, motDePasse: !!CONFIG.password, local: isLocal(req), modifiable: CONFIG.password ? null : isLocal(req) });
+    const protege = !!(CONFIG.password || CONFIG.verify);
+    return send(res, 200, { serveur: true, motDePasse: protege, local: isLocal(req), modifiable: protege ? null : isLocal(req) });
   }
   if (p === '/api/contenu' && req.method === 'GET') return send(res, 200, readContent());
   if (p === '/api/contenu' && req.method === 'PUT') {
     if (!allowed(req)) {
-      return send(res, 401, { erreur: CONFIG.password ? 'Mot de passe incorrect.' : 'Sans mot de passe configuré, on ne peut enregistrer que depuis le Pi lui-même.' });
+      return send(res, 401, { erreur: (CONFIG.password || CONFIG.verify) ? 'Mot de passe incorrect.' : 'Sans mot de passe configuré, on ne peut enregistrer que depuis le Pi lui-même.' });
     }
     let content;
     try { content = JSON.parse(await readBody(req)); } catch (e) { return send(res, 400, { erreur: 'Contenu illisible : ' + e.message }); }
@@ -175,6 +178,7 @@ function handler(req, res) {
  *   hote      : adresse d'écoute ('0.0.0.0' = tout le réseau, '127.0.0.1' = ce PC seulement)
  *   donnees   : dossier où se trouvent contenu.js et sauvegardes/
  *   motDePasse: mot de passe de l'éditeur ('' = enregistrement seulement depuis cet appareil)
+ *   verifierMotDePasse: fonction (texte) -> vrai/faux, remplace motDePasse (version Windows)
  * Renvoie une promesse { server, port }.
  */
 function demarrer(opts) {
@@ -185,6 +189,7 @@ function demarrer(opts) {
   }
   if (opts.port !== undefined) CONFIG.port = opts.port;
   if (opts.motDePasse !== undefined) CONFIG.password = opts.motDePasse;
+  if (typeof opts.verifierMotDePasse === 'function') CONFIG.verify = opts.verifierMotDePasse;
   const hote = opts.hote || '0.0.0.0';
   return new Promise((resolve, reject) => {
     const server = http.createServer(handler);
