@@ -136,6 +136,35 @@
     }
   };
 
+  /*
+   * Textes propres au clavier d'un ordinateur : sur un clavier, « A » et « B » ne sont pas des touches de validation
+   * (A déplace la pièce à gauche). Sur la borne et à la manette, on garde les noms des boutons (A, B, C, START).
+   */
+  var KEYBOARD = {
+    fr: {
+      pressStart: 'Appuie sur Entrée',
+      menuHint: '◀ ▶ ▲ ▼ pour choisir · Entrée pour valider · Retour arrière pour revenir',
+      cycleHint: '▲ : changer de réponse',
+      readyText2: 'Une pièce tombe. Change la réponse (▲) jusqu’à la bonne forme, fais-la pivoter (C), place-la et pose-la (▼ ou X).',
+      buildText: 'Pas de question : place ce bloc pour boucher un trou et compléter une ligne. ▲ ou C : tourner.',
+      reviewHint: '▲ ▼ pour faire défiler · Entrée pour revenir',
+      keyCycle: '▲', keyDrop: 'X', keyRotate: 'C', keyPause: 'P'
+    },
+    en: {
+      pressStart: 'Press Enter',
+      menuHint: '◀ ▶ ▲ ▼ to choose · Enter to confirm · Backspace to go back',
+      cycleHint: '▲: change answer',
+      readyText2: 'A piece falls. Change its answer (▲), rotate it (C), place it and drop it (▼ or X).',
+      buildText: 'No question: use this block to fill a gap and complete a row. ▲ or C: rotate.',
+      reviewHint: '▲ ▼ to scroll · Enter to go back',
+      keyCycle: '▲', keyDrop: 'X', keyRotate: 'C', keyPause: 'P'
+    }
+  };
+  var ARCADE = { keyCycle: '▲ A', keyDrop: 'B', keyRotate: 'C', keyPause: 'START' };
+
+  // Borne d'arcade (lanceur du Pi : ?lite, ou ?borne) : noms des boutons ; ailleurs : touches du clavier.
+  var mode = (typeof location !== 'undefined' && /[?&](borne|lite)\b/.test(location.search)) ? 'borne' : 'clavier';
+
   var current = 'fr';
 
   VB.I18n = {
@@ -151,8 +180,17 @@
       }
     },
     get lang() { return current; },
+    get mode() { return mode; },
+    // 'clavier' ou 'borne' ; passe en 'borne' dès qu'une manette est utilisée (voir input.js).
+    setMode: function (m) {
+      if (m === mode || (m !== 'clavier' && m !== 'borne')) return;
+      mode = m;
+      if (typeof document !== 'undefined') VB.I18n.apply(document);
+    },
     t: function (key, vars) {
-      var s = (STRINGS[current] && STRINGS[current][key]) || STRINGS.fr[key] || key;
+      var s = (mode === 'clavier' && KEYBOARD[current] && KEYBOARD[current][key]) ||
+        (mode === 'borne' && ARCADE[key]) ||
+        (STRINGS[current] && STRINGS[current][key]) || STRINGS.fr[key] || key;
       if (vars) Object.keys(vars).forEach(function (k) { s = s.replace('{' + k + '}', vars[k]); });
       return s;
     },

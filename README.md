@@ -120,6 +120,10 @@ sont jouables, chacun avec 4 niveaux :
 | Pause / Start | P, Échap, 1, 5 | Start |
 | Couper le son | M | — |
 
+Les aides affichées à l'écran s'adaptent : sur un ordinateur, elles nomment les touches du clavier (Entrée, Retour arrière,
+▲, C, X, P) ; sur la borne (lanceur du Pi, `index.html?lite` ou `index.html?borne`) ou dès qu'une manette sert, elles
+nomment les boutons (A, B, C, START).
+
 Les touches se changent dans `js/config.js` (section `CONTROLS`) pour correspondre à
 l'encodeur de la borne.
 
