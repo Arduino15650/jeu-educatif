@@ -102,7 +102,7 @@ sont jouables, chacun avec 4 niveaux :
 
 | Français | Anglais |
 |---|---|
-| Conjugaison (63 verbes, 11 temps) | Verb tenses (77 verbes, 12 temps) |
+| Conjugaison (1 200 verbes, 11 temps) | Verb tenses (1 200 verbes, 12 temps) |
 | Orthographe (homophones, pluriels, accords) | Spelling (homophones, plurals, tricky words) |
 | Grammaire (natures, fonctions, temps et modes) | Grammar (articles, prepositions, conditionals, passive…) |
 | Syntaxe (types de phrases, propositions, liens logiques) | Vocabulary (phrasal verbs, false friends, idioms) |
@@ -118,11 +118,14 @@ sont jouables, chacun avec 4 niveaux :
 | Accélérer la chute | ▼ | joystick bas |
 | Lâcher la pièce | X, Alt, Retour arrière | bouton B |
 | Pause / Start | P, Échap, 1, 5 | Start |
-| Couper le son | M | — |
+| Couper le son | M (un badge « Son coupé » reste affiché) | — |
 
 Les aides affichées à l'écran s'adaptent : sur un ordinateur, elles nomment les touches du clavier (Entrée, Retour arrière,
 ▲, C, X, P) ; sur la borne (lanceur du Pi, `index.html?lite` ou `index.html?borne`) ou dès qu'une manette sert, elles
 nomment les boutons (A, B, C, START).
+
+Accessibilité : si l'ordinateur demande de réduire les animations, le clignotement et la pluie de mots s'arrêtent ;
+la consigne, la réponse affichée sur la pièce et le résultat sont annoncés aux lecteurs d'écran.
 
 Les touches se changent dans `js/config.js` (section `CONTROLS`) pour correspondre à
 l'encodeur de la borne.
@@ -145,13 +148,14 @@ l'encodeur de la borne.
 - **Erreur** : −50 points, la pièce se pose en pierre grise (la forme fautive reste barrée).
 - **Ligne pleine** : elle disparaît, comme dans un jeu de blocs classique (100 / 300 / 500 / 800 × niveau
   pour 1 à 4 lignes), avec un bonus « ligne pure » si elle ne contient aucune pierre.
-- La vitesse augmente tous les 4 bonnes réponses. La partie s'arrête après 30 questions ou
-  quand la pile atteint le haut.
+- La vitesse augmente toutes les 5 bonnes réponses (réglage `correctPerLevel` dans `js/config.js`). La partie s'arrête
+  après 30 questions ou quand la pile atteint le haut.
+- La partie se met en pause toute seule quand la fenêtre perd le focus (autre onglet, notification, Alt + Tab).
 
 ## Contenu : conjugaison
 
-- 63 verbes : 1er groupe (dont -cer, -ger, -ier, appeler, jeter, acheter, envoyer…),
-  2e groupe, et les principaux irréguliers du 3e groupe (être, avoir, aller, faire, pouvoir,
+- 1 200 verbes, répartis sur les niveaux : 1er groupe (dont -cer, -ger, -ier, appeler, jeter, acheter, envoyer…),
+  2e groupe, et les irréguliers du 3e groupe (être, avoir, aller, faire, pouvoir,
   vouloir, savoir, venir, prendre, voir, naître, mourir…).
 - 11 temps : présent, imparfait, passé simple, futur simple, conditionnel présent,
   subjonctif présent, passé composé, plus-que-parfait, futur antérieur, conditionnel passé,
