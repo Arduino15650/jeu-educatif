@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <p id="sr-answer" class="sr-only" aria-live="polite"></p>
+  <div id="mute-indicator" role="status" hidden><span aria-hidden="true">🔇</span> <span data-i18n="muted"></span></div>
   <div id="viewport">
     <div id="stage">
 
@@ -47,7 +49,7 @@
         <aside class="panel panel-left">
           <div class="prompt-card">
             <div class="prompt-title" data-i18n="conjugate"></div>
-            <div id="prompt"></div>
+            <div id="prompt" aria-live="polite"></div>
           </div>
           <div class="choices-card">
             <div class="panel-label" data-i18n="answers"></div>
@@ -63,7 +65,7 @@
             <div id="brick" class="piece"></div>
             <div id="fx"></div>
           </div>
-          <div id="feedback"></div>
+          <div id="feedback" role="status" aria-live="assertive"></div>
         </div>
 
         <aside class="panel panel-right">

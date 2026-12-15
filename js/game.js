@@ -239,6 +239,9 @@
     VB.Sound.cycle();
     this.renderBrick();
     this.renderChoices();
+    // Lecteurs d'écran : annonce la réponse affichée sur la pièce.
+    var sr = $('sr-answer');
+    if (sr) sr.textContent = this.q.choices[this.piece.choice];
   };
 
   Game.prototype.step = function () {

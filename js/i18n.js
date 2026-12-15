@@ -68,7 +68,8 @@
       noMistakes: 'Aucune erreur : parfait !',
       yourAnswer: 'Ta réponse',
       rightAnswer: 'Bonne réponse',
-      rule: 'La règle'
+      rule: 'La règle',
+      muted: 'Son coupé (M)'
     },
     en: {
       tagline: 'Drop the right form!',
@@ -132,7 +133,8 @@
       noMistakes: 'No mistakes: perfect!',
       yourAnswer: 'Your answer',
       rightAnswer: 'Right answer',
-      rule: 'The rule'
+      rule: 'The rule',
+      muted: 'Sound off (M)'
     }
   };
 
