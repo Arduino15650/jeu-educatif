@@ -7,6 +7,9 @@
  *   (%APPDATA%\M Chute Libre\donnees), il n'est donc jamais écrasé par une mise à jour ;
  * - au lancement, cherche une nouvelle version sur GitHub (Releases) et l'installe.
  *
+ * L'éditeur est protégé par un mot de passe (choisi à sa première ouverture, gardé sous forme d'empreinte
+ * dans donnees/editeur.json ; mot de passe oublié : supprimer ce fichier).
+ *
  * Raccourcis : F11 plein écran · Ctrl+E éditeur · Ctrl+R recharger · Ctrl+Q ou Alt+F4 quitter.
  * Sur l'écran d'accueil du jeu : bouton « Quitter ».
  */
@@ -14,6 +17,7 @@
 const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const ROOT = path.join(__dirname, '..');
 const BUNDLED = path.join(ROOT, 'data', 'contenu.js');
@@ -75,6 +79,68 @@ function prepareContent() {
   fs.writeFileSync(seed, bundled);              // on ne repose pas la question pour ce contenu-là
 }
 
+// ------------------------------------------------------------------ mot de passe de l'éditeur
+// donnees/editeur.json : { "empreinte": "scrypt$<sel>$<empreinte>" } (le mot de passe lui-même n'est jamais écrit).
+function passwordFile() { return path.join(dataDir(), 'editeur.json'); }
+function readHash() {
+  try { return JSON.parse(fs.readFileSync(passwordFile(), 'utf8')).empreinte || ''; } catch (e) { return ''; }
+}
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return 'scrypt$' + salt + '$' + crypto.scryptSync(pw, salt, 32).toString('hex');
+}
+function checkPassword(pw) {
+  const parts = readHash().split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt' || !pw) return false;
+  const want = Buffer.from(parts[2], 'hex');
+  const got = crypto.scryptSync(String(pw), parts[1], want.length);
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+
+// Demande le mot de passe (ou le fait choisir la première fois). Renvoie une promesse : le mot de passe, ou null.
+let pwWin = null;
+function askPassword(parent) {
+  if (pwWin) { pwWin.focus(); return Promise.resolve(null); }
+  const mode = readHash() ? 'verifier' : 'creer';
+  return new Promise((resolve) => {
+    let result = null;
+    pwWin = new BrowserWindow({
+      parent: parent || undefined, modal: !!parent, width: 460, height: mode === 'creer' ? 400 : 310,
+      resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
+      autoHideMenuBar: true, backgroundColor: '#0f1024', icon: ICON, title: 'M Chute Libre — Éditeur',
+      webPreferences: {
+        contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload-mdp.js'),
+        additionalArguments: ['--mcl-mode=' + mode]
+      }
+    });
+    pwWin.setMenu(null);
+    pwWin.loadFile(path.join(__dirname, 'mot-de-passe.html'));
+    const onCheck = (e, pw) => {
+      if (!pwWin || e.sender !== pwWin.webContents) return false;
+      if (mode === 'creer') {
+        if (String(pw).length < 4) return false;
+        fs.mkdirSync(dataDir(), { recursive: true });
+        fs.writeFileSync(passwordFile(), JSON.stringify({ empreinte: hashPassword(pw) }, null, 2));
+      } else if (!checkPassword(pw)) {
+        return false;
+      }
+      result = pw;
+      setImmediate(() => { if (pwWin) pwWin.close(); });
+      return true;
+    };
+    const onCancel = (e) => { if (pwWin && e.sender === pwWin.webContents) pwWin.close(); };
+    ipcMain.removeHandler('mcl-mdp-valider');
+    ipcMain.handle('mcl-mdp-valider', onCheck);
+    ipcMain.on('mcl-mdp-annuler', onCancel);
+    pwWin.on('closed', () => {
+      pwWin = null;
+      ipcMain.removeHandler('mcl-mdp-valider');
+      ipcMain.removeListener('mcl-mdp-annuler', onCancel);
+      resolve(result);
+    });
+  });
+}
+
 // ------------------------------------------------------------------ fenêtres
 const ICON = path.join(ROOT, 'build', 'icon.png');
 
@@ -94,11 +160,21 @@ function openGame() {
 
 function openEditor() {
   if (editorWin) { editorWin.focus(); return; }
+  if (gameWin && gameWin.isFullScreen()) gameWin.setFullScreen(false);
+  askPassword(gameWin).then((pw) => { if (pw) createEditor(pw); });
+}
+
+function createEditor(pw) {
+  if (editorWin) { editorWin.focus(); return; }
   editorWin = new BrowserWindow({
     width: 1280, height: 850, autoHideMenuBar: true, icon: ICON, title: 'M Chute Libre — Éditeur',
     webPreferences: { contextIsolation: true, sandbox: true }
   });
   editorWin.maximize();
+  // Le mot de passe déjà tapé sert aux enregistrements (l'éditeur ne le redemande pas).
+  editorWin.webContents.on('dom-ready', () => {
+    if (editorWin) editorWin.webContents.executeJavaScript('try { sessionStorage.setItem("mcl.mdp", ' + JSON.stringify(pw) + '); } catch (e) {}');
+  });
   editorWin.loadURL(base + 'editeur.html');
   editorWin.on('closed', () => { editorWin = null; });
   keepInside(editorWin);
@@ -160,7 +236,7 @@ function buildMenu() {
       { type: 'separator' },
       { label: 'Plein écran', accelerator: 'F11', click: () => { const w = focused(); if (w) w.setFullScreen(!w.isFullScreen()); } },
       { label: 'Recharger', accelerator: 'CmdOrCtrl+R', click: () => { const w = focused(); if (w) w.reload(); } },
-      { label: 'Ouvrir le dossier du contenu', click: () => shell.openPath(dataDir()) },
+      { label: 'Ouvrir le dossier du contenu', click: () => askPassword(focused()).then((pw) => { if (pw) shell.openPath(dataDir()); }) },
       { type: 'separator' },
       { label: 'Rechercher une mise à jour', click: () => checkUpdates(true) },
       { label: 'Version ' + app.getVersion(), enabled: false },
@@ -173,9 +249,8 @@ function buildMenu() {
       { role: 'selectAll', label: 'Tout sélectionner' }
     ] },
     { label: 'Affichage', submenu: [
-      { role: 'resetZoom', label: 'Taille normale' }, { role: 'zoomIn', label: 'Agrandir' }, { role: 'zoomOut', label: 'Réduire' },
-      { type: 'separator' }, { role: 'toggleDevTools', label: 'Outils de développement' }
-    ] }
+      { role: 'resetZoom', label: 'Taille normale' }, { role: 'zoomIn', label: 'Agrandir' }, { role: 'zoomOut', label: 'Réduire' }
+    ].concat(app.isPackaged ? [] : [{ type: 'separator' }, { role: 'toggleDevTools', label: 'Outils de développement' }]) }
   ]));
 }
 
@@ -217,7 +292,7 @@ app.whenReady().then(async () => {
     const { demarrer } = require(path.join(ROOT, 'serveur', 'serveur.js'));
     // Port fixe : les meilleurs scores (gardés par le navigateur intégré) sont liés à l'adresse.
     // S'il est déjà pris, on prend un port libre au hasard.
-    const opts = { hote: '127.0.0.1', donnees: dataDir(), motDePasse: '' };
+    const opts = { hote: '127.0.0.1', donnees: dataDir(), motDePasse: '', verifierMotDePasse: checkPassword };
     const { port } = await demarrer(Object.assign({ port: 47615 }, opts))
       .catch(() => demarrer(Object.assign({ port: 0 }, opts)));
     base = 'http://127.0.0.1:' + port + '/';

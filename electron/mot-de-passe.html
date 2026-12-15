@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+  <title>M Chute Libre — Mot de passe de l'éditeur</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0f1024; color: #e8e9ff;
+      font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+    main { padding: 22px 26px; }
+    h1 { font-size: 19px; margin: 0 0 6px; }
+    p { margin: 0 0 14px; color: #c3c7ee; text-wrap: pretty; }
+    label { display: block; font-weight: 600; margin: 10px 0 4px; }
+    input { width: 100%; padding: 9px 10px; border-radius: 8px; border: 2px solid #5a5f9e; background: #0a0b1c;
+      color: #fff; font: inherit; }
+    input:focus { outline: none; border-color: #3fd0e8; box-shadow: 0 0 0 3px rgba(63,208,232,.3); }
+    .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+    button { font: inherit; color: #fff; background: #20234a; border: 2px solid #5a5f9e; border-radius: 8px;
+      padding: 8px 16px; cursor: pointer; }
+    button:hover, button:focus-visible { border-color: #3fd0e8; outline: none; }
+    button.primary { background: #1a6c7d; border-color: #3fd0e8; }
+    .error { color: #ff9db2; min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <form id="form" autocomplete="off">
+      <h1 id="title">Mot de passe de l'éditeur</h1>
+      <p id="intro"></p>
+      <label for="mdp1" id="label1">Mot de passe</label>
+      <input type="password" id="mdp1" required>
+      <div id="confirm" hidden>
+        <label for="mdp2">Retaper le mot de passe</label>
+        <input type="password" id="mdp2">
+      </div>
+      <p class="error" id="error" role="alert"></p>
+      <div class="row">
+        <button type="button" id="cancel">Annuler</button>
+        <button type="submit" class="primary" id="ok">Ouvrir l'éditeur</button>
+      </div>
+    </form>
+  </main>
+  <script src="mot-de-passe.js"></script>
+</body>
+</html>

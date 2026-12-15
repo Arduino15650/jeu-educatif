@@ -63,6 +63,10 @@ Pour quitter : bouton **Quitter** en haut à droite de l'écran d'accueil, ou `A
 Raccourcis : `F11` plein écran / fenêtre · `Ctrl + E` éditeur du contenu · `Ctrl + R` recharger · `Ctrl + Q` ou `Alt + F4` quitter.
 La touche `Alt` affiche le menu (dossier du contenu, recherche de mise à jour, numéro de version).
 
+- **Mot de passe de l'éditeur** : à la première ouverture de l'éditeur (`Ctrl + E`), le jeu demande de choisir un mot de passe
+  (au moins 4 caractères) ; il est ensuite demandé à chaque ouverture de l'éditeur et du dossier du contenu, pour que les
+  élèves ne puissent pas changer les réponses. Mot de passe oublié : supprimer `%APPDATA%\M Chute Libre\donnees\editeur.json`
+  (le jeu en redemandera un nouveau).
 - **Contenu** : l'éditeur (`Ctrl + E`) enregistre directement sur le PC, dans `%APPDATA%\M Chute Libre\donnees\contenu.js`
   (sauvegardes dans `sauvegardes\`). Ce fichier n'est jamais écrasé par une mise à jour. Si une nouvelle version apporte
   un nouveau contenu alors que vous avez modifié le vôtre, le jeu demande lequel garder.
