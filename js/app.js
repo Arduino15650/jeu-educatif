@@ -222,6 +222,16 @@
     });
   }
 
+  // ---------- Souris et toucher ----------
+  // « Appuie sur Start » (accueil) et « Comment jouer » répondent aussi au clic ou au toucher.
+  function tapAsA(e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    if (VB.Sound) VB.Sound.unlock();
+    if (state.handler) state.handler('a');
+  }
+  $('screen-home').addEventListener('click', tapAsA);
+  $('overlay-ready').addEventListener('click', tapAsA);
+
   // ---------- Pause automatique ----------
   // Fenêtre quittée (autre onglet, notification, Alt+Tab) : la partie se met en pause toute seule.
   function autoPause() {
