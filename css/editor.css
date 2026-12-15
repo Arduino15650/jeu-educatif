@@ -95,3 +95,15 @@ label.bad input { border-color: #7d2e45; }
 }
 [hidden] { display: none !important; }
 .server-only { display: none; } .server-mode .server-only { display: block; } .server-mode #btn-download { display: none; }
+
+/* Fenêtre de question (remplace prompt(), absent de la version Windows) */
+dialog.ask { background: var(--panel); color: var(--text); border: 2px solid var(--accent); border-radius: 12px;
+  padding: 18px 20px; width: min(440px, calc(100vw - 32px)); }
+dialog.ask::backdrop { background: rgba(5, 6, 18, 0.7); }
+dialog.ask h2 { margin: 0 0 8px; font-size: 17px; text-wrap: balance; }
+dialog.ask p { margin: 0 0 12px; color: var(--muted); text-wrap: pretty; }
+dialog.ask input { border: 2px solid var(--line); background: #0c0d1f; padding: 8px 10px; }
+dialog.ask input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(63, 208, 232, 0.25); }
+.ask-choices { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.ask-choices button { text-align: left; }
+.ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
