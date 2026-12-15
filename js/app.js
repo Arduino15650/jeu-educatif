@@ -243,7 +243,11 @@
 
   // ---------- Démarrage ----------
   VB.Input.on(function (action) {
-    if (action === 'mute') { VB.Sound.toggle(); return true; }
+    if (action === 'mute') {
+      var muted = VB.Sound.toggle();
+      $('mute-indicator').hidden = !muted; // indicateur visible tant que le son est coupé
+      return true;
+    }
     return state.handler ? state.handler(action) : false;
   });
 
