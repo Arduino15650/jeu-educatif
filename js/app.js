@@ -41,6 +41,11 @@
   }
 
   // Version Windows installée : bouton « Quitter » sur l'accueil (absent dans un navigateur et sur le Pi).
+  // Version Windows installée : numéro de version en bas de l'accueil.
+  if (window.MCL_APP && window.MCL_APP.version && $('app-version')) {
+    $('app-version').textContent = 'v' + window.MCL_APP.version;
+    $('app-version').hidden = false;
+  }
   if (window.MCL_APP && $('btn-quit')) {
     $('btn-quit').hidden = false;
     $('btn-quit').addEventListener('click', function () { window.MCL_APP.quitter(); });
