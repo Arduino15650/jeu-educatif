@@ -75,8 +75,26 @@ function prepareContent() {
     const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
     fs.writeFileSync(path.join(backups, 'contenu-' + stamp + '.js'), cur);
     fs.writeFileSync(current, bundled);
+  } else {
+    addNewThemes(current, cur, old, bundled);
   }
   fs.writeFileSync(seed, bundled);              // on ne repose pas la question pour ce contenu-là
+}
+
+// « Garder mes modifications » : on ajoute quand même les thèmes et activités apparus dans cette version
+// (absents de l'ancien contenu fourni et du contenu du PC). Les questions modifiées ne sont pas touchées.
+function addNewThemes(current, cur, old, bundled) {
+  try {
+    const parse = (buf) => { const t = buf.toString('utf8'); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); };
+    const mine = parse(cur), fresh = parse(bundled), before = old ? parse(old) : { quiz: [] };
+    const known = new Set(mine.quiz.map((t) => t.id).concat(before.quiz.map((t) => t.id)));
+    const added = fresh.quiz.filter((t) => !known.has(t.id));
+    if (!added.length) return;
+    mine.quiz = mine.quiz.concat(added);
+    mine.version = Math.max(mine.version || 1, fresh.version || 1);
+    const { serialize } = require('../tools/exporter-contenu.js');
+    fs.writeFileSync(current, serialize(mine), 'utf8');
+  } catch (e) { /* contenu illisible : on le laisse tel quel */ }
 }
 
 // ------------------------------------------------------------------ mot de passe de l'éditeur

@@ -18,9 +18,22 @@
     } catch (e) { return null; }
   }
 
+  /*
+   * Copie du navigateur faite avec une version plus ancienne du jeu : on lui ajoute les thèmes et activités
+   * apparus depuis (ceux du fichier qu'elle ne connaît pas). Un thème supprimé exprès n'est pas remis ensuite,
+   * car la copie prend alors le numéro de version du fichier.
+   */
+  function addNewThemes(local, file) {
+    if (!file || !Array.isArray(file.quiz) || (local.version || 1) >= (file.version || 1)) return local;
+    var ids = local.quiz.map(function (t) { return t.id; });
+    file.quiz.forEach(function (t) { if (ids.indexOf(t.id) < 0) local.quiz.push(JSON.parse(JSON.stringify(t))); });
+    local.version = file.version;
+    return local;
+  }
+
   var local = readLocal();
   var content = file;
-  if (local && local.conjugaison && local.quiz && (!file || String(local.updated) > String(file.updated))) content = local;
+  if (local && local.conjugaison && local.quiz && (!file || String(local.updated) > String(file.updated))) content = addNewThemes(local, file);
 
   VB.CONTENT = content;
   VB.CONTENT_SOURCE = content === file ? 'file' : 'local';
@@ -30,6 +43,7 @@
     KEY: KEY,
     file: file,
     readLocal: readLocal,
+    addNewThemes: addNewThemes,
     saveLocal: function (c) { root.localStorage.setItem(KEY, JSON.stringify(c)); },
     clearLocal: function () { root.localStorage.removeItem(KEY); }
   };

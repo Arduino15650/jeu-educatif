@@ -11,7 +11,7 @@
   "scripts": {
     "start": "electron .",
     "serveur": "node serveur/serveur.js",
-    "test": "node tests/run-tests.js",
+    "test": "node tests/run-tests.js && node tests/test-moteur.js",
     "installateur": "electron-builder --win --publish never"
   },
   "dependencies": {

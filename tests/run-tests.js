@@ -11,6 +11,7 @@ require('../js/themes/registry.js');
 require('../js/themes/fr-conjugaison/engine.js');
 require('../js/themes/fr-conjugaison/theme.js');
 require('../js/themes/en-tenses/theme.js');
+require('../js/themes/activites.js');
 require('../js/themes/quiz.js');
 
 var C = globalThis.VB.FrConj;
@@ -280,16 +281,28 @@ EN_TABLES.forEach(function (row) {
 });
 
 // ---------- Banques de questions ----------
+var short = function (x) { return typeof x === 'string' && x.trim() && x.length <= 20; };
+function itemOk(type, it) {
+  if (type === 'ordre') {
+    var segs = globalThis.VB.Activities.segments(it.s);
+    return segs.length >= 3 && segs.length <= 8 && segs.every(short);
+  }
+  if (type === 'classer') {
+    return short(it.w) && Array.isArray(it.c) && it.c.length >= 2 && it.c.length <= 3 && it.c.every(short) &&
+      new Set(it.c).size === it.c.length && it.c.indexOf(it.a) >= 0;
+  }
+  var all = [it.a].concat(it.d);
+  return it.d.length === 3 && new Set(all).size === 4 && all.every(short) &&
+    (type === 'intrus' || (it.s && it.s.split('___').length <= 2));
+}
 globalThis.VB.CONTENT.quiz.forEach(function (def) {
   var id = def.id;
   var th = globalThis.VB.Themes.get(id);
   var perLevel = [0, 0, 0, 0, 0];
   th.items.forEach(function (it, n) {
-    var label = id + ' #' + n + ' (' + it.a + ')';
+    var label = id + ' #' + n + ' (' + (it.a || it.s) + ')';
     checks++;
-    var all = [it.a].concat(it.d);
-    var ok = it.d.length === 3 && new Set(all).size === 4 && it.lv >= 1 && it.lv <= 4 && it.e && it.s &&
-      (it.s.split('___').length <= 2) && all.every(function (x) { return x && x.length <= 20; });
+    var ok = it.lv >= 1 && it.lv <= 4 && it.e && itemOk(def.type || 'quiz', it);
     if (!ok) { fails++; console.log('ÉCHEC  item invalide : ' + label); }
     perLevel[it.lv]++;
   });
@@ -307,12 +320,38 @@ globalThis.VB.Themes.list('fr').concat(globalThis.VB.Themes.list('en')).forEach(
     for (var i = 0; i < 1500; i++) {
       var q = gen.next();
       checks++;
-      var bad = q.choices.length !== 4 || new Set(q.choices).size !== 4 || q.choices[q.correctIndex] !== q.answer ||
-        !q.explanation.length || !q.solution || /___/.test(q.solution) ||
-        q.choices.some(function (x) { return x.length > 20; });
+      var bad;
+      if (q.mode === 'zones') {
+        bad = q.choices.length !== 1 || q.zones[q.zoneAnswer] !== q.answer || q.zones.length < 2 || !q.explanation.length;
+      } else {
+        var n = th.type === 'ordre' ? q.choices.length : 4; // phrase en désordre : moins de choix en fin de phrase
+        bad = n < 2 || q.choices.length !== n || new Set(q.choices).size !== n || q.choices[q.correctIndex] !== q.answer ||
+          !q.explanation.length || !q.solution || /___/.test(q.solution);
+      }
+      bad = bad || q.choices.some(function (x) { return x.length > 20; });
+      if (q.onResult) q.onResult(Math.random() < 0.7, true);
       if (bad) { fails++; console.log('ÉCHEC  ' + th.id + ' / ' + lv.id + ' : ' + JSON.stringify(q.choices) + ' → ' + q.answer); break; }
     }
   });
+});
+
+// ---------- Phrase en désordre : les étapes reconstituent la phrase, une erreur ne fait pas avancer ----------
+['fr-ordre', 'en-ordre'].forEach(function (id) {
+  var gen = globalThis.VB.Themes.get(id).createGenerator({ level: 'avance' });
+  for (var k = 0; k < 200; k++) {
+    var q = gen.next(), item = q.meta.item, segs = globalThis.VB.Activities.segments(item.s);
+    checks++;
+    for (var st = 0; st < segs.length - 1; st++) {
+      if (st) q = gen.next();
+      if (q.meta.item !== item || q.answer !== segs[st]) { fails++; console.log('ÉCHEC  ' + id + ' : étape ' + st + ' de « ' + item.s + ' »'); break; }
+      if (st === 0) {
+        q.onResult(false, false);           // erreur, nouvelle tentative à venir : même étape
+        q = gen.next();
+        if (q.answer !== segs[0]) { fails++; console.log('ÉCHEC  ' + id + ' : une erreur a fait avancer la phrase'); break; }
+      }
+      q.onResult(true, true);
+    }
+  }
 });
 
 console.log((fails ? '✗ ' : '✓ ') + (checks - fails) + '/' + checks + ' vérifications réussies');

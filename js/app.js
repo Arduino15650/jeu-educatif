@@ -155,6 +155,7 @@
     var prev = readBest(key);
     var record = r.score > prev && r.score > 0;
     if (record) writeBest(key, r.score);
+    if (!r.recorded && VB.Suivi) { VB.Suivi.record(state.theme.id, state.level, r); r.recorded = true; }
     $('over-title').textContent = r.reason === 'win' ? t('overTitleWin') : t('overTitleLose');
     $('over-score').textContent = r.score;
     $('over-record').textContent = record ? t('newRecord') : (prev ? t('best', { score: prev }) : '');
@@ -188,6 +189,8 @@
           '<div class="review-num">' + (i + 1) + '</div>' +
           '<div class="review-body">' +
           '<div class="review-prompt">' + m.prompt.map(function (p) { return '<span>' + esc(p.text) + '</span>'; }).join('<i>·</i>') + '</div>' +
+          ((m.notion || m.fixed) ? '<div class="review-tags">' + (m.notion ? '<span class="review-tag">' + esc(t('notionLabel')) + ' : ' + esc(m.notion) + '</span>' : '') +
+            (m.fixed ? '<span class="review-tag fixed">✓ ' + esc(t('fixedTag')) + '</span>' : '') + '</div>' : '') +
           '<div class="review-answers">' +
           '<div class="ra bad"><span>' + t('yourAnswer') + '</span><s>' + esc(m.givenFull) + '</s></div>' +
           '<div class="ra good"><span>' + t('rightAnswer') + '</span><strong>' + esc(m.solution) + '</strong></div>' +
@@ -197,6 +200,10 @@
           '</div></article>';
       }).join('');
     }
+    var weak = VB.Suivi ? VB.Suivi.weakNotions(state.theme.id, 4) : [];
+    $('review-summary').innerHTML = weak.length ? esc(t('toWork')) + ' ' + weak.map(function (w) {
+      return '<b>' + esc(w.notion) + '</b> (' + w.n + ')';
+    }).join(' · ') : '';
     list.scrollTop = 0;
     show('review', function (a) {
       if (a === 'up') { list.scrollBy({ top: -160, behavior: 'smooth' }); return true; }

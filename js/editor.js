@@ -101,9 +101,9 @@
       html += navItem('conj-levels', lang, conj.label + ' — niveaux et titres', '');
       content.quiz.filter(function (t) { return t.lang === lang; })
         .sort(function (a, b) { return (a.order || 99) - (b.order || 99); })
-        .forEach(function (t) { html += navItem('quiz', t.id, t.label, t.items.length); });
+        .forEach(function (t) { html += navItem('quiz', t.id, (TYPE_ICONS[t.type || 'quiz'] || '') + t.label, t.items.length); });
     });
-    html += '<button class="new-theme" id="btn-new-theme">+ Nouveau thème à questions</button>';
+    html += '<button class="new-theme" id="btn-new-theme">+ Nouveau thème ou activité</button>';
     var sb = $('sidebar');
     sb.innerHTML = html;
     sb.querySelectorAll('[data-kind]').forEach(function (el) {
@@ -120,16 +120,52 @@
   // ---------------------------------------------------------------- Thèmes à questions
   function quizTheme() { return content.quiz.filter(function (t) { return t.id === view.id; })[0]; }
 
-  function itemProblems(it) {
+  var TYPE_NAMES = { quiz: 'Compléter la phrase', ordre: 'Remettre dans l’ordre', classer: 'Classer', intrus: 'Trouver l’intrus' };
+  var TYPE_ICONS = { quiz: '', ordre: '⇄ ', classer: '▥ ', intrus: '◎ ' };
+  var TYPE_HINTS = {
+    quiz: 'Dans la phrase, écris <code>___</code> (3 tirets bas) à l’endroit du trou. Sans trou, la phrase est affichée telle quelle avec la question. ' +
+      'Chaque réponse doit tenir sur une pièce : 20 caractères maximum.',
+    ordre: 'Écris la phrase correcte, avec sa majuscule et sa ponctuation. Sépare les morceaux par <code>/</code> ' +
+      '(ex. : <code>Hier soir / nous / sommes allés / au cinéma.</code>) ; sans <code>/</code>, chaque mot est un morceau. ' +
+      'De 3 à 8 morceaux, 20 caractères maximum chacun. En jeu, il faut poser les morceaux dans l’ordre.',
+    classer: 'Le mot tombe sur une pièce ; le joueur le pose dans la bonne colonne du plateau. Mets 2 ou 3 catégories (une par colonne) ' +
+      'et choisis la bonne. Les mots qui ont exactement les mêmes catégories arrivent à la suite. La phrase (facultative) donne le contexte.',
+    intrus: 'Écris l’intrus (le mot qui ne va pas avec les autres) et les trois mots qui vont ensemble. ' +
+      'L’explication dit ce qui relie les trois mots et pourquoi l’intrus est à part.'
+  };
+  function segs(s) { return VB.Activities ? VB.Activities.segments(s) : String(s || '').split('/'); }
+
+  function itemProblems(it, type) {
     var p = [];
+    type = type || 'quiz';
+    if (type === 'ordre') {
+      var sg = segs(it.s);
+      if (!it.s || !it.s.trim()) p.push('La phrase est vide.');
+      else if (sg.length < 3) p.push('Il faut au moins 3 morceaux.');
+      else if (sg.length > 8) p.push('8 morceaux au maximum (regroupe des mots avec « / »).');
+      sg.forEach(function (x) { if (x.length > 20) p.push('« ' + x + ' » est trop long pour une pièce (20 caractères max).'); });
+      if (!it.e || !String(it.e).trim()) p.push('Ajoute une explication (affichée en cas d’erreur et en révision).');
+      return p;
+    }
+    if (type === 'classer') {
+      var cats = (it.c || []).filter(function (x) { return x && x.trim(); });
+      if (!it.w || !it.w.trim()) p.push('Le mot est vide.');
+      if (it.w && it.w.length > 20) p.push('Le mot est trop long pour une pièce (20 caractères max).');
+      if (cats.length < 2) p.push('Il faut au moins 2 catégories.');
+      if (new Set(cats).size !== cats.length) p.push('Deux catégories identiques.');
+      cats.forEach(function (x) { if (x.length > 20) p.push('« ' + x + ' » est trop long (20 caractères max).'); });
+      if (cats.indexOf(it.a) < 0) p.push('Choisis la bonne catégorie.');
+      if (!it.e || !String(it.e).trim()) p.push('Ajoute une explication (affichée en cas d’erreur et en révision).');
+      return p;
+    }
     var all = [it.a].concat(it.d || []);
-    if (!it.s || !it.s.trim()) p.push('La phrase est vide.');
-    if (!it.a || !it.a.trim()) p.push('La bonne réponse est vide.');
-    if ((it.d || []).filter(function (x) { return x && x.trim(); }).length < 3) p.push('Il faut 3 mauvaises réponses.');
+    if (type === 'quiz' && (!it.s || !it.s.trim())) p.push('La phrase est vide.');
+    if (!it.a || !it.a.trim()) p.push(type === 'intrus' ? 'L’intrus est vide.' : 'La bonne réponse est vide.');
+    if ((it.d || []).filter(function (x) { return x && x.trim(); }).length < 3) p.push(type === 'intrus' ? 'Il faut 3 mots qui vont ensemble.' : 'Il faut 3 mauvaises réponses.');
     var seen = {};
     all.forEach(function (x) { if (x && seen[x]) p.push('Deux réponses identiques : « ' + x + ' ».'); seen[x] = true; });
     all.forEach(function (x) { if (x && x.length > 20) p.push('« ' + x + ' » est trop long pour une pièce (20 caractères max).'); });
-    if ((it.s || '').split('___').length > 2) p.push('Un seul trou « ___ » par phrase.');
+    if (type === 'quiz' && (it.s || '').split('___').length > 2) p.push('Un seul trou « ___ » par phrase.');
     if (!it.e || !String(it.e).trim()) p.push('Ajoute une explication (affichée en révision).');
     return p;
   }
@@ -150,6 +186,7 @@
       '<option value="en"' + (t.lang === 'en' ? ' selected' : '') + '>Anglais</option></select></label>' +
       '<label>Ordre dans le menu<input type="number" min="1" max="99" data-prop="order" value="' + esc(t.order || 99) + '"></label>' +
       '<label>Identifiant<input value="' + esc(t.id) + '" disabled title="Fixé à la création"></label>' +
+      '<label>Activité<input value="' + esc(TYPE_NAMES[t.type || 'quiz']) + '" disabled title="Fixée à la création"></label>' +
       '</div></section>';
 
     html += '<section class="card"><div class="card-head"><h2>Questions</h2>' +
@@ -163,8 +200,7 @@
       }).join('') + '</select>' +
       '<input id="f-text" type="search" placeholder="Rechercher…" value="' + esc(filter.text) + '">' +
       '<button class="primary" id="btn-add-item">+ Ajouter une question</button></div>' +
-      '<p class="hint">Dans la phrase, écris <code>___</code> (3 tirets bas) à l’endroit du trou. Sans trou, la phrase est affichée telle quelle avec la question. ' +
-      'Chaque réponse doit tenir sur une pièce : 20 caractères maximum.</p>' +
+      '<p class="hint">' + TYPE_HINTS[t.type || 'quiz'] + '</p>' +
       '<div class="items" id="items"></div></section>';
     $('main').innerHTML = html;
 
@@ -178,7 +214,12 @@
     $('f-level').onchange = function () { filter.level = +this.value; renderItems(t); };
     $('f-text').oninput = function () { filter.text = this.value; renderItems(t); };
     $('btn-add-item').onclick = function () {
-      var it = { lv: filter.level || 1, k: '', s: '', q: '', a: '', d: ['', '', ''], e: '' };
+      var type = t.type || 'quiz', lv = filter.level || 1;
+      var last = t.items[0] || {};
+      var it = type === 'ordre' ? { lv: lv, k: '', s: '', e: '' }
+        : type === 'classer' ? { lv: lv, k: last.k || '', w: '', s: '', c: (last.c || ['', '', '']).slice(), a: '', e: '' }
+        : type === 'intrus' ? { lv: lv, k: '', a: '', d: ['', '', ''], e: '' }
+        : { lv: lv, k: '', s: '', q: '', a: '', d: ['', '', ''], e: '' };
       t.items.unshift(it);
       filter.text = '';
       changed(); renderItems(t);
@@ -197,6 +238,7 @@
     });
     var box = $('items');
     if (!rows.length) { box.innerHTML = '<p class="empty">Aucune question ' + (q || filter.level ? 'pour ce filtre' : '') + '.</p>'; return; }
+    var type = t.type || 'quiz';
     box.innerHTML = rows.map(function (r) {
       var it = r.it, d = it.d || [];
       return '<article class="item" data-i="' + r.i + '">' +
@@ -206,36 +248,44 @@
         }).join('') + '</select>' +
         '<button class="small" data-act="dup" title="Dupliquer">⧉ Dupliquer</button>' +
         '<button class="small danger" data-act="del" title="Supprimer">✕ Supprimer</button></div>' +
-        '<div class="item-body">' +
-        '<label class="wide">Phrase<textarea rows="2" data-f="s">' + esc(it.s) + '</textarea></label>' +
-        '<label>Question (facultatif)<input data-f="q" value="' + esc(it.q) + '" placeholder="Complète la phrase"></label>' +
-        '<label>Notion<input data-f="k" value="' + esc(it.k) + '"></label>' +
-        '<label class="good">Bonne réponse<input data-f="a" value="' + esc(it.a) + '"></label>' +
-        [0, 1, 2].map(function (j) {
-          return '<label class="bad">Mauvaise réponse ' + (j + 1) + '<input data-d="' + j + '" value="' + esc(d[j]) + '"></label>';
-        }).join('') +
-        '<label class="wide">Explication (révision)<textarea rows="2" data-f="e">' + esc(it.e) + '</textarea></label>' +
+        '<div class="item-body">' + itemFields(type, it, d) +
+        '<label class="wide">Explication (affichée en cas d’erreur et en révision)<textarea rows="2" data-f="e">' + esc(it.e) + '</textarea></label>' +
         '<div class="problems wide"></div>' +
         '</div></article>';
     }).join('');
 
     box.querySelectorAll('.item').forEach(function (el) {
       var it = t.items[+el.dataset.i];
-      showProblems(el, it);
+      showProblems(el, it, type);
       el.querySelectorAll('[data-f]').forEach(function (inp) {
         inp.addEventListener('input', function () {
           var f = inp.dataset.f;
           it[f] = f === 'lv' ? +inp.value : inp.value;
-          showProblems(el, it); changed(true);
+          showProblems(el, it, type); changed(true);
         });
       });
       el.querySelectorAll('[data-d]').forEach(function (inp) {
         inp.addEventListener('input', function () {
           it.d = it.d || ['', '', ''];
           it.d[+inp.dataset.d] = inp.value;
-          showProblems(el, it); changed(true);
+          showProblems(el, it, type); changed(true);
         });
       });
+      // Classer : catégories (une par colonne) et bonne catégorie.
+      el.querySelectorAll('[data-c]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var j = +inp.dataset.c, old = (it.c || [])[j];
+          it.c = (it.c || ['', '', '']).slice();
+          while (it.c.length < 3) it.c.push('');
+          it.c[j] = inp.value;
+          if (it.a && it.a === old) it.a = inp.value;
+          it.c = it.c.filter(function (x, k) { return k < 2 || x; });
+          fillAnswer(el, it);
+          showProblems(el, it, type); changed(true);
+        });
+      });
+      var sel = el.querySelector('[data-ca]');
+      if (sel) sel.addEventListener('change', function () { it.a = sel.value; showProblems(el, it, type); changed(true); });
       el.querySelector('[data-act="dup"]').onclick = function () {
         t.items.splice(+el.dataset.i + 1, 0, clone(it));
         changed(); renderItems(t);
@@ -247,23 +297,72 @@
       };
     });
   }
-  function showProblems(el, it) {
-    var p = itemProblems(it);
+  // Champs d'une question selon l'activité du thème.
+  function itemFields(type, it, d) {
+    var notion = '<label>Notion<input data-f="k" value="' + esc(it.k) + '"></label>';
+    if (type === 'ordre') {
+      var sg = segs(it.s);
+      return '<label class="wide">Phrase correcte (morceaux séparés par « / »)<textarea rows="2" data-f="s" placeholder="Hier soir / nous / sommes allés / au cinéma.">' + esc(it.s) + '</textarea></label>' +
+        '<label>Consigne (facultatif)<input data-f="q" value="' + esc(it.q) + '" placeholder="Remets la phrase dans l’ordre"></label>' + notion +
+        '<div class="wide seg-preview">' + sg.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
+    }
+    if (type === 'classer') {
+      var c = (it.c || []).slice();
+      while (c.length < 3) c.push('');
+      return '<label class="good">Mot à classer<input data-f="w" value="' + esc(it.w) + '"></label>' + notion +
+        '<label class="wide">Phrase de contexte (facultatif)<input data-f="s" value="' + esc(it.s) + '" placeholder="Il marche vite."></label>' +
+        [0, 1, 2].map(function (j) {
+          return '<label>Colonne ' + (j + 1) + (j === 2 ? ' (facultatif)' : '') + '<input data-c="' + j + '" value="' + esc(c[j]) + '"></label>';
+        }).join('') +
+        '<label class="good">Bonne catégorie<select data-ca></select></label>';
+    }
+    if (type === 'intrus') {
+      return '<label class="good">Intrus<input data-f="a" value="' + esc(it.a) + '"></label>' + notion +
+        [0, 1, 2].map(function (j) {
+          return '<label>Mot de la série ' + (j + 1) + '<input data-d="' + j + '" value="' + esc(d[j]) + '"></label>';
+        }).join('') +
+        '<label>Consigne (facultatif)<input data-f="q" value="' + esc(it.q) + '" placeholder="Trouve l’intrus"></label>';
+    }
+    return '<label class="wide">Phrase<textarea rows="2" data-f="s">' + esc(it.s) + '</textarea></label>' +
+      '<label>Question (facultatif)<input data-f="q" value="' + esc(it.q) + '" placeholder="Complète la phrase"></label>' + notion +
+      '<label class="good">Bonne réponse<input data-f="a" value="' + esc(it.a) + '"></label>' +
+      [0, 1, 2].map(function (j) {
+        return '<label class="bad">Mauvaise réponse ' + (j + 1) + '<input data-d="' + j + '" value="' + esc(d[j]) + '"></label>';
+      }).join('');
+  }
+  function fillAnswer(el, it) {
+    var sel = el.querySelector('[data-ca]');
+    if (!sel) return;
+    var cats = (it.c || []).filter(function (x) { return x && x.trim(); });
+    sel.innerHTML = '<option value="">— choisir —</option>' + cats.map(function (x) {
+      return '<option' + (x === it.a ? ' selected' : '') + '>' + esc(x) + '</option>';
+    }).join('');
+  }
+  function showProblems(el, it, type) {
+    fillAnswer(el, it);
+    var prev = el.querySelector('.seg-preview');
+    if (prev) prev.innerHTML = segs(it.s).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
+    var p = itemProblems(it, type);
     el.classList.toggle('has-problem', p.length > 0);
     el.querySelector('.problems').innerHTML = p.map(function (x) { return '<span>⚠ ' + esc(x) + '</span>'; }).join('');
   }
 
   function newTheme() {
     var label;
-    ask({ title: 'Nouveau thème à questions', text: 'Nom du thème (ex. : Géographie, Accords, Idioms…)', input: { value: '' }, ok: 'Continuer' })
+    ask({ title: 'Nouveau thème ou activité', text: 'Nom (ex. : Géographie, Accords, Idioms…)', input: { value: '' }, ok: 'Continuer' })
       .then(function (v) {
         if (!v || !v.trim()) return null;
         label = v;
         return ask({ title: 'Langue du thème « ' + v.trim() + ' »', choices: [{ label: 'Français', value: 'fr' }, { label: 'Anglais', value: 'en' }] });
       })
-      .then(function (lang) { if (lang) createTheme(label, lang); });
+      .then(function (lang) {
+        if (!lang) return;
+        return ask({ title: 'Activité', text: 'Ce que le joueur fait avec les pièces :', choices: Object.keys(TYPE_NAMES).map(function (k) {
+          return { label: TYPE_NAMES[k], value: k };
+        }) }).then(function (type) { if (type) createTheme(label, lang, type); });
+      });
   }
-  function createTheme(label, lang) {
+  function createTheme(label, lang, type) {
     var base = lang + '-' + label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     var id = base, n = 2;
     var taken = function (x) { return content.quiz.some(function (t) { return t.id === x; }) || x === 'fr-conjugaison' || x === 'en-tenses'; };
@@ -272,6 +371,7 @@
       id: id, lang: lang, order: 50, label: label.trim(), description: '',
       panelTitle: label.trim(), items: []
     };
+    if (type && type !== 'quiz') t.type = type;
     content.quiz.push(t);
     view = { kind: 'quiz', id: id };
     changed(); render();
@@ -481,7 +581,7 @@
     var issues = [];
     content.quiz.forEach(function (t) {
       var n = 0;
-      t.items.forEach(function (it) { if (itemProblems(it).length) n++; });
+      t.items.forEach(function (it) { if (itemProblems(it, t.type).length) n++; });
       if (n) issues.push(t.label + ' : ' + n + ' question(s) à corriger (encadrées en rouge).');
       [1, 2, 3, 4].forEach(function (l) {
         if (!t.items.some(function (it) { return it.lv === l; }) && t.items.length) issues.push(t.label + ' : aucune question au niveau ' + l + ' (les questions des autres niveaux seront utilisées).');
