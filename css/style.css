@@ -57,6 +57,8 @@ body { font-family: "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-se
   background: #12143a; border: 2px solid rgba(255,255,255,.35); border-radius: 12px; padding: 10px 20px; cursor: pointer; }
 .btn-quit:hover, .btn-quit:focus-visible { background: var(--pink); border-color: var(--pink); color: #fff; outline: none; }
 .btn-quit[hidden] { display: none; }
+.app-version { position: absolute; bottom: 18px; right: 28px; z-index: 2; margin: 0; font-size: 16px; color: var(--muted); }
+.app-version[hidden] { display: none; }
 .best { color: var(--gold); font-size: 22px; margin-top: 20px; position: relative; z-index: 1; min-height: 1em; }
 .home-rain { position: absolute; inset: 0; overflow: hidden; opacity: 0.22; }
 .home-rain span {

@@ -221,6 +221,7 @@ function askQuit(win) {
   if (r === 0) app.quit();
 }
 ipcMain.on('mcl-quitter', (e) => askQuit(BrowserWindow.fromWebContents(e.sender)));
+ipcMain.on('mcl-version', (e) => { e.returnValue = app.getVersion(); });
 
 // Les liens du jeu restent dans l'application ; les liens vers Internet s'ouvrent dans le navigateur.
 function keepInside(win) {
