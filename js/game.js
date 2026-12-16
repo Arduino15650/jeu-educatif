@@ -9,6 +9,14 @@
  * Comme dans les jeux de blocs classiques, une ligne pleine disparaît et rapporte des points
  * (bonus « ligne pure » si elle ne contient aucune pierre).
  * La partie s'arrête quand la pile atteint le haut ou après N questions.
+ *
+ * Activités (voir js/themes/activites.js) :
+ *   - question à choix (par défaut) : la réponse est le texte affiché sur la pièce ;
+ *   - q.mode === 'zones' (classer) : la pièce porte un mot fixe, la réponse est la colonne du plateau
+ *     où on la pose (le centre de la barre décide) ;
+ *   - q.onResult(ok, final) : prévient le générateur (ex. phrase à remettre dans l'ordre, étape suivante).
+ * Erreur : explication affichée, puis une nouvelle tentative (une seule) avec la mauvaise réponse en moins.
+ * La position logique d'une pièce (x, y, o) ne dépend jamais des animations : le rendu ne fait que la lire.
  */
 (function (root) {
   'use strict';
@@ -109,7 +117,7 @@
     this.last = 0;
     this.repeat = { dir: 0, t: 0 };
     this.el = {
-      board: $('board'), stones: $('stones'), brick: $('brick'), ghost: $('ghost'), fx: $('fx'),
+      board: $('board'), stones: $('stones'), zones: $('zones'), brick: $('brick'), ghost: $('ghost'), fx: $('fx'),
       prompt: $('prompt'), choices: $('choices'), feedback: $('feedback'),
       score: $('hud-score'), level: $('hud-level'), streak: $('hud-streak'),
       good: $('hud-good'), bad: $('hud-bad'), count: $('hud-count'), lines: $('hud-lines')
@@ -119,6 +127,8 @@
     this.el.board.style.setProperty('--cell', G.cell + 'px');
     this.el.feedback.className = '';
     this.el.fx.innerHTML = '';
+    if (this.el.zones) { this.el.zones.innerHTML = ''; this.el.zones.className = ''; }
+    this.zonesKey = '';
     this._tick = this.tick.bind(this);
   }
 
@@ -155,6 +165,7 @@
 
   // Pièce suivante : en général une question, parfois un bloc de construction (voir G.buildEvery).
   Game.prototype.nextPiece = function () {
+    if (this.retryQ) { this.nextQuestion(); return; } // la nouvelle tentative arrive tout de suite
     this.sinceBuild = (this.sinceBuild || 0) + 1;
     if (G.buildEvery && this.stats.count > 0 && this.sinceBuild > G.buildEvery) {
       this.sinceBuild = 0;
@@ -165,7 +176,9 @@
   };
 
   Game.prototype.nextQuestion = function () {
-    this.q = this.generator.next();
+    this.q = this.retryQ || this.generator.next();
+    this.retryQ = null;
+    this.renderZones();
     var longest = this.q.choices.reduce(function (m, c) { return Math.max(m, c.length); }, 0);
     var w = barWidth(longest);
     var shapes = answerShapes(w);
@@ -173,6 +186,7 @@
     var shape = shapes[shapeIdx];
     var idx = Math.floor(Math.random() * this.q.choices.length);
     if (idx === this.q.correctIndex && Math.random() < 0.75) idx = (idx + 1) % this.q.choices.length;
+    if (this.q.mode === 'zones') idx = 0; // un seul mot sur la pièce
     this.spawn({
       w: w, extra: shape.extra, o: 0, mirror: Math.random() < 0.5,
       color: COLORS[(shapeIdx + w) % COLORS.length], choice: idx, dropBonus: 0
@@ -233,7 +247,8 @@
 
   Game.prototype.cycle = function (dir) {
     if (this.phase !== 'falling') return;
-    if (this.piece.build) { this.rotate(dir); return; } // pas de réponse sur un bloc : A tourne la pièce
+    // Pas de réponse à changer sur un bloc ni sur un mot à classer : A tourne la pièce.
+    if (this.piece.build || this.q.mode === 'zones') { this.rotate(dir); return; }
     var n = this.q.choices.length;
     this.piece.choice = (this.piece.choice + dir + n) % n;
     VB.Sound.cycle();
@@ -264,38 +279,58 @@
   Game.prototype.lock = function () {
     if (this.piece.build) { this.lockBuild(); return; }
     var p = this.piece, q = this.q, s = this.stats, self = this;
-    var given = q.choices[p.choice];
-    var ok = p.choice === q.correctIndex;
+    var zones = q.mode === 'zones';
+    var placedCells = this.cells(p, p.x, p.y, p.o);
+    var given, ok;
+    if (zones) {
+      this.givenZone = this.zoneOf(placedCells);
+      given = q.zones[this.givenZone];
+      ok = this.givenZone === q.zoneAnswer;
+    } else {
+      given = q.choices[p.choice];
+      ok = p.choice === q.correctIndex;
+    }
+    // Une seule nouvelle tentative par question (et seulement s'il reste un vrai choix).
+    var canRetry = !ok && G.retryOnWrong && !q.isRetry && q.retry !== false && (zones ? q.zones.length > 2 : q.choices.length > 2);
+    if (q.onResult) q.onResult(ok, ok || !canRetry);
     this.phase = 'feedback';
     this.feedbackStart = performance.now();
+    this.feedbackMs = ok ? G.feedbackMs : G.feedbackWrongMs || G.feedbackMs;
     VB.Sound.land();
 
     // La pièce se pose : en couleur si c'est juste, en pierre si c'est faux.
     var overflow = false;
-    var placed = this.cells(p, p.x, p.y, p.o);
+    var placed = placedCells;
     var bar = barInfo(placed, p.w);
     placed.forEach(function (c) {
       if (c[1] < 0) { overflow = true; return; }
       var anchor = c[0] === bar.x && c[1] === bar.y;
       self.grid[c[1]][c[0]] = {
         kind: ok ? 'block' : 'stone', color: p.color,
-        text: anchor ? given : '', tw: p.w, vertical: bar.vertical
+        text: anchor ? (zones ? q.choices[0] : given) : '', tw: p.w, vertical: bar.vertical
       };
     });
 
     var gained = 0, extra = '';
     if (ok) {
       s.good++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
-      gained = G.pointsCorrect * s.level + p.dropBonus;
+      gained = Math.round(G.pointsCorrect * s.level * (q.isRetry ? G.retryFactor : 1)) + p.dropBonus;
+      if (q.mistake) q.mistake.fixed = true; // réussi à la nouvelle tentative
       if (s.streak >= 3) gained += G.streakBonus * Math.min(s.streak - 2, 5);
       this.burst(p.x + p.w / 2 - 0.5, p.y, 'gold', 12);
       VB.Sound.correct();
     } else {
       s.bad++; s.streak = 0;
-      s.mistakes.push({
-        prompt: q.prompt, given: given, givenFull: q.format ? q.format(given) : given,
-        solution: q.solution, explanation: q.explanation
-      });
+      var mistake = q.mistake;
+      if (mistake) mistake.retryFailed = true;
+      else {
+        mistake = {
+          prompt: q.prompt, given: given, givenFull: q.format ? q.format(given) : given,
+          solution: q.solution, explanation: q.explanation, notion: q.notion || ''
+        };
+        s.mistakes.push(mistake);
+      }
+      if (canRetry) this.retryQ = this.makeRetry(q, mistake);
       VB.Sound.wrong();
       this.el.board.classList.add('shake');
       var board = this.el.board;
@@ -316,18 +351,36 @@
     else s.score = Math.max(0, s.score + G.pointsWrong + gained);
 
     var shownPts = ok ? gained : G.pointsWrong + gained;
+    // Erreur : l'explication d'abord ; la bonne réponse n'est donnée qu'après la nouvelle tentative.
+    var rule = !ok && q.explanation && q.explanation.length ? '<div class="fb-rule">' + esc(q.explanation[0]) + '</div>' : '';
     this.el.feedback.innerHTML =
-      '<div class="fb-title">' + t(ok ? 'good' : 'bad') + '</div>' +
-      '<div class="fb-answer">' + esc(q.solution) + '</div>' +
+      '<div class="fb-title">' + t(ok ? (q.isRetry ? 'goodRetry' : 'good') : canRetry ? 'badRetry' : 'bad') + '</div>' +
+      (canRetry ? '' : '<div class="fb-answer">' + esc(q.feedbackText || q.solution) + '</div>') + rule +
       '<div class="fb-points' + (shownPts < 0 ? ' minus' : '') + '">' + (shownPts > 0 ? '+' : '') + shownPts + '</div>' + extra;
     this.el.feedback.className = 'show ' + (ok ? 'good' : 'bad');
     s.count++;
     this.el.brick.style.display = 'none';
     this.el.ghost.innerHTML = '';
     this.renderStones();
-    this.renderChoices(true);
+    this.renderChoices(canRetry ? 'wrong' : true); // avant la nouvelle tentative, on ne montre pas la bonne réponse
     this.updateHud();
     if (overflow) this.toppedOut = true;
+  };
+
+  // Nouvelle tentative : même question, sans la réponse déjà essayée, moitié des points.
+  Game.prototype.makeRetry = function (q, mistake) {
+    var r = {}, k;
+    for (k in q) if (Object.prototype.hasOwnProperty.call(q, k)) r[k] = q[k];
+    r.isRetry = true;
+    r.mistake = mistake;
+    if (q.mode !== 'zones') {
+      var wrong = this.piece.choice;
+      var keep = q.choices.map(function (c, i) { return i; }).filter(function (i) { return i !== wrong; });
+      r.choices = keep.map(function (i) { return q.choices[i]; });
+      r.correctIndex = keep.indexOf(q.correctIndex);
+    }
+    r.prompt = [{ label: t('retryLabel'), text: t('retryText'), cls: 'retry' }].concat(q.prompt);
+    return r;
   };
 
   // Lignes pleines : points + message ; elles disparaissent à la fin du retour « juste / faux ».
@@ -364,6 +417,7 @@
     this.burst(p.x, p.y, 'gold', 10);
     this.phase = 'feedback';
     this.feedbackStart = performance.now();
+    this.feedbackMs = G.feedbackMs;
     this.el.feedback.innerHTML = '<div class="fb-title">' + t('buildTitle') + '</div>' +
       '<div class="fb-points">+' + (lines.points + p.dropBonus) + '</div>' + lines.html;
     this.el.feedback.className = 'show good';
@@ -462,7 +516,7 @@
       this.acc += dt;
       while (this.acc >= iv && this.phase === 'falling') { this.acc -= iv; this.step(); }
     } else if (this.phase === 'feedback') {
-      if (now - this.feedbackStart >= G.feedbackMs) this.endFeedback();
+      if (now - this.feedbackStart >= (this.feedbackMs || G.feedbackMs)) this.endFeedback();
     }
     if (this.running) root.requestAnimationFrame(this._tick);
   };
@@ -478,6 +532,10 @@
       this.el.choices.innerHTML = '';
       return;
     }
+    var zones = this.q.mode === 'zones';
+    var hint = document.querySelector('.choices-hint'), label = document.querySelector('.choices-card .panel-label');
+    if (hint) hint.textContent = t(zones ? 'zonesHint' : 'cycleHint');
+    if (label) label.textContent = t(zones ? 'zonesLabel' : 'answers');
     this.el.prompt.innerHTML = this.q.prompt.map(function (p) {
       return '<div class="prompt-row"><span class="prompt-label">' + esc(p.label) + '</span>' +
         '<span class="prompt-text' + (p.cls ? ' ' + p.cls : '') + '">' + esc(p.text) + '</span></div>';
@@ -488,9 +546,19 @@
   Game.prototype.renderChoices = function (reveal) {
     var p = this.piece, q = this.q;
     if (p.build) return;
+    if (q.mode === 'zones') {
+      var cur = reveal ? this.givenZone : this.currentZone;
+      this.el.choices.innerHTML = q.zones.map(function (z, i) {
+        var cls = i === cur ? 'current' : '';
+        if (reveal === true && i === q.zoneAnswer) cls += ' right';
+        if (reveal && i === cur && i !== q.zoneAnswer) cls += ' wrong';
+        return '<li class="' + cls + '">' + esc(z) + '</li>';
+      }).join('');
+      return;
+    }
     this.el.choices.innerHTML = q.choices.map(function (c, i) {
       var cls = i === p.choice ? 'current' : '';
-      if (reveal && i === q.correctIndex) cls += ' right';
+      if (reveal === true && i === q.correctIndex) cls += ' right';
       if (reveal && i === p.choice && i !== q.correctIndex) cls += ' wrong';
       return '<li class="' + cls + '">' + esc(c) + '</li>';
     }).join('');
@@ -519,10 +587,53 @@
     el.innerHTML = pieceHTML(p, this.cells(p, p.x, p.y, p.o), true, text);
     el.style.display = 'block';
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
+    if (!p.build && this.q.mode === 'zones') this.highlightZone(this.zoneOf(this.cells(p, p.x, p.y, p.o)));
+    else if (this.zonesKey) this.highlightZone(-1);
     var g = this.el.ghost, ly = this.landingY();
     g.style.setProperty('--x', p.x);
     g.style.setProperty('--y', ly);
     g.innerHTML = pieceHTML({ x: p.x, y: ly, w: p.w, build: p.build }, this.cells(p, p.x, ly, p.o), false);
+  };
+
+  // ---------- Colonnes de l'activité « classer » ----------
+
+  // Limites des colonnes en cases entières : 14 cases / 3 -> 0, 5, 9, 14.
+  Game.prototype.zoneBounds = function (n) {
+    var b = [];
+    for (var k = 0; k <= n; k++) b.push(Math.round(k * this.cols / n));
+    return b;
+  };
+
+  // Colonne où se trouve le centre de la barre-mot (les blocs accrochés ne comptent pas).
+  Game.prototype.zoneOf = function (cells) {
+    var n = this.q.zones.length, b = this.zoneBounds(n), bar = cells.slice(0, this.piece.w), cx = 0;
+    bar.forEach(function (c) { cx += c[0] + 0.5; });
+    cx /= bar.length;
+    for (var k = n - 1; k > 0; k--) if (cx >= b[k]) return k;
+    return 0;
+  };
+
+  Game.prototype.renderZones = function () {
+    var box = this.el.zones, q = this.q;
+    if (!box) return;
+    var key = q.mode === 'zones' ? q.zones.join('|') : '';
+    if (key === this.zonesKey) return;
+    this.zonesKey = key;
+    this.currentZone = -1;
+    if (!key) { box.innerHTML = ''; box.className = ''; return; }
+    var b = this.zoneBounds(q.zones.length);
+    box.className = 'on';
+    box.innerHTML = q.zones.map(function (z, i) {
+      return '<div class="zone z' + i + '" style="--x:' + b[i] + ';--w:' + (b[i + 1] - b[i]) + '"><span>' + esc(z) + '</span></div>';
+    }).join('');
+  };
+
+  Game.prototype.highlightZone = function (i) {
+    if (i === this.currentZone) return;
+    this.currentZone = i;
+    var zs = this.el.zones ? this.el.zones.children : [];
+    for (var k = 0; k < zs.length; k++) zs[k].classList.toggle('active', k === i);
+    this.renderChoices();
   };
 
   Game.prototype.renderStones = function () {

@@ -107,3 +107,5 @@ dialog.ask input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba
 .ask-choices { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
 .ask-choices button { text-align: left; }
 .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.seg-preview { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg-preview span { padding: 3px 10px; border-radius: 8px; background: rgba(255, 210, 77, 0.15); border: 1px solid rgba(255, 210, 77, 0.5); font-size: 14px; }

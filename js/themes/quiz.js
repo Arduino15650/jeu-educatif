@@ -20,6 +20,8 @@
  *   q  : la question (facultatif, sinon « Complète la phrase »)
  *   a  : la bonne réponse ; d : trois mauvaises réponses plausibles
  *   e  : l'explication (texte ou liste de textes) affichée en révision
+ *
+ * Un thème peut aussi avoir un « type » : 'ordre', 'classer' ou 'intrus' (voir activites.js).
  */
 (function (root) {
   'use strict';
@@ -93,6 +95,7 @@
         solution: hasBlank ? fill(item, item.a) : item.a,
         explanation: [].concat(item.e),
         format: function (w) { return hasBlank ? fill(item, w) : w; },
+        notion: item.k || '',
         meta: { item: item }
       };
     }
@@ -111,7 +114,13 @@
         levels: tx.levels.map(function (l) {
           return { id: l[0], label: l[1], description: l[2], startLevel: l[3] };
         }),
-        createGenerator: function (options) { return createGenerator(def, options); }
+        type: def.type || 'quiz',
+        createGenerator: function (options) {
+          // Autres activités (remettre dans l'ordre, classer, trouver l'intrus) : voir activites.js.
+          var act = def.type && VB.Activities && VB.Activities.TYPES[def.type];
+          if (act) return act.create(def, (options && options.level) || 'debutant');
+          return createGenerator(def, options);
+        }
       });
     },
     fill: fill,

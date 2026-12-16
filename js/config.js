@@ -55,7 +55,10 @@
       dropBonusPerRow: 3,     // bonus par case quand on lâche la pièce (B)
       streakBonus: 25,        // bonus par bonne réponse d'affilée à partir de 3 (plafonné)
       pureLineBonus: 150,     // bonus par ligne effacée sans aucune pierre
-      feedbackMs: 1100,       // durée de l'affichage « juste / faux »
+      feedbackMs: 1100,       // durée de l'affichage « juste »
+      feedbackWrongMs: 3200,  // durée de l'affichage « faux » (le temps de lire l'explication ; A ou B pour passer)
+      retryOnWrong: true,     // après une erreur, la même question revient une fois (sans la mauvaise réponse)
+      retryFactor: 0.5,       // points d'une bonne réponse à la nouvelle tentative (× points normaux)
       repeatDelay: 170,       // répétition automatique ◀ ▶ (ms)
       repeatRate: 55
     }

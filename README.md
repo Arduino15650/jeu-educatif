@@ -106,7 +106,26 @@ sont jouables, chacun avec 4 niveaux :
 | Orthographe (homophones, pluriels, accords) | Spelling (homophones, plurals, tricky words) |
 | Grammaire (natures, fonctions, temps et modes) | Grammar (articles, prepositions, conditionals, passive…) |
 | Syntaxe (types de phrases, propositions, liens logiques) | Vocabulary (phrasal verbs, false friends, idioms) |
-| Vocabulaire (synonymes, familles, expressions) | |
+| Vocabulaire (synonymes, familles, expressions) | Word order (remettre la phrase dans l'ordre) |
+| Phrases en désordre (remettre la phrase dans l'ordre) | Sort the words (classer) |
+| Classer les mots (nature, temps, genre, registre, fonction, figures, modes) | Odd one out (trouver l'intrus) |
+| Trouver l'intrus | |
+
+### Les activités
+
+| Activité | Ce que fait le joueur | Comment la réponse est validée |
+|---|---|---|
+| Compléter la phrase (thèmes classiques) | change le mot affiché sur la pièce (▲ / A) | le mot posé est la bonne réponse |
+| Phrases en désordre / Word order | pose les morceaux de la phrase un par un, dans l'ordre ; la phrase se construit à gauche | le morceau posé est celui qui vient ensuite (le dernier se place tout seul) |
+| Classer / Sort the words | déplace le mot vers une des 2 ou 3 **colonnes** du plateau (nom, verbe, adjectif…) | la colonne où tombe le centre du mot est la bonne catégorie |
+| Trouver l'intrus / Odd one out | choisit, parmi 4 mots, celui qui ne va pas avec les autres | le mot posé est l'intrus |
+
+**En cas d'erreur** (toutes les activités) : l'explication de la règle s'affiche, la bonne réponse n'est pas encore donnée
+et la **même question revient une fois** sans la réponse déjà essayée (moitié des points si c'est juste). Au 2e échec,
+la bonne réponse est affichée. Toutes les erreurs vont dans la révision de fin de partie, avec la notion travaillée
+et la mention « corrigé à la 2e tentative ». Elles sont aussi gardées dans le navigateur (`mcl.suivi`, 500 dernières) :
+la révision rappelle les **notions à retravailler** sur les dernières parties du thème.
+Réglages : `retryOnWrong`, `retryFactor`, `feedbackWrongMs` dans `js/config.js`.
 
 ## Commandes
 
@@ -145,7 +164,8 @@ l'encodeur de la borne.
   Il ne compte pas comme une question. Réglage : `buildEvery` dans `js/config.js` (0 = désactivé).
 - **Bonne réponse** : points (× niveau, + bonus si tu lâches la pièce tôt, + bonus de série) ;
   la pièce se pose en couleur.
-- **Erreur** : −50 points, la pièce se pose en pierre grise (la forme fautive reste barrée).
+- **Erreur** : −50 points, la pièce se pose en pierre grise (la forme fautive reste barrée) ; l'explication s'affiche
+  et la question revient une fois (voir « Les activités »).
 - **Ligne pleine** : elle disparaît, comme dans un jeu de blocs classique (100 / 300 / 500 / 800 × niveau
   pour 1 à 4 lignes), avec un bonus « ligne pure » si elle ne contient aucune pierre.
 - La vitesse augmente toutes les 5 bonnes réponses (réglage `correctPerLevel` dans `js/config.js`). La partie s'arrête
@@ -195,7 +215,12 @@ Pour envoyer le contenu sur le Raspberry Pi : commit + `git pull`, ou copier `co
 
 ```
 node tests/run-tests.js
+node tests/test-moteur.js     (ou : npm test, qui lance les deux)
 ```
+
+`tests/test-moteur.js` fait tourner le moteur sans navigateur et vérifie ses règles : formes solidaires à chaque rotation,
+limites du plateau, rotation contre un mur, pose et empilement, pièces verrouillées, lignes effacées, nouvelle tentative,
+colonnes de l'activité « classer », victoire (fin des questions), défaite (pile au sommet) et rapidité des collisions.
 
 Le test compare les moteurs de conjugaison (français et anglais) à des tableaux de référence écrits
 à la main, vérifie chaque question des banques (3 fausses réponses différentes, au moins 10 questions
@@ -206,6 +231,11 @@ thème et par niveau pour s'assurer qu'il y a toujours une seule bonne réponse.
 
 Le moteur de jeu ne connaît rien à la conjugaison : il reçoit des questions d'un thème.
 
+- **Activité sans code** : dans l'éditeur, « + Nouveau thème ou activité », puis choisir l'activité
+  (compléter la phrase, remettre dans l'ordre, classer, trouver l'intrus). Formats des questions (`js/themes/activites.js`) :
+  - ordre : `{ lv, k, s: 'Hier soir / nous / sommes allés / au cinéma.', e }` (« / » sépare les morceaux, 3 à 8) ;
+  - classer : `{ lv, k, w: 'leur', s: 'Je leur parle.', c: ['déterminant', 'pronom', 'préposition'], a: 'pronom', e }` ;
+  - intrus : `{ lv, k, a: 'beauté', d: ['chanter', 'danser', 'courir'], e }`.
 - **Thème à questions** (le plus simple) : créer `js/themes/<id>/theme.js` avec
   `VB.QuizTheme.register({ id, lang, label, description, panelTitle, items: [...] })`. Chaque item :
   `{ lv: 1-4, k: 'notion', s: 'phrase avec ___', a: 'bonne réponse', d: ['faux 1', 'faux 2', 'faux 3'], e: 'explication' }`
@@ -231,10 +261,13 @@ js/game.js                 moteur du jeu (indépendant du thème)
 js/app.js                  enchaînement des écrans
 js/themes/registry.js      liste des thèmes
 js/themes/quiz.js          moteur commun des thèmes à questions
+js/themes/activites.js     activités : remettre dans l'ordre, classer, trouver l'intrus
+js/suivi.js                suivi des erreurs (notions à retravailler)
 js/themes/fr-conjugaison/  verbes, moteur de conjugaison, questions et explications
 js/themes/en-tenses/       moteur de conjugaison anglaise (12 temps)
 serveur/serveur.js         serveur du Pi (jeu, éditeur, enregistrement, sauvegardes)
 js/content.js              charge le contenu (fichier ou copie de l'éditeur)
 js/editor.js, css/editor.css  l'éditeur
 tests/run-tests.js         vérification de tout le contenu
+tests/test-moteur.js       règles du moteur (collisions, rotations, lignes, victoire, défaite…)
 ```

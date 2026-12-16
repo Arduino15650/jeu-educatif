@@ -60,6 +60,7 @@
 
         <div class="board-wrap">
           <div id="board">
+            <div id="zones"></div>
             <div id="stones"></div>
             <div id="ghost"></div>
             <div id="brick" class="piece"></div>
@@ -122,6 +123,7 @@
       <!-- Révision des erreurs -->
       <section class="screen" id="screen-review">
         <h2 class="screen-title" data-i18n="reviewTitle"></h2>
+        <p class="review-summary" id="review-summary"></p>
         <div class="review-list" id="review-list"></div>
         <p class="hint" data-i18n="reviewHint"></p>
       </section>
@@ -141,7 +143,9 @@
   <script src="js/themes/fr-conjugaison/engine.js"></script>
   <script src="js/themes/fr-conjugaison/theme.js"></script>
   <script src="js/themes/en-tenses/theme.js"></script>
+  <script src="js/themes/activites.js"></script>
   <script src="js/themes/quiz.js"></script>
+  <script src="js/suivi.js"></script>
   <!-- Jeu -->
   <script src="js/menu.js"></script>
   <script src="js/game.js"></script>
