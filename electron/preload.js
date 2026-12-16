@@ -6,5 +6,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('MCL_APP', {
-  quitter: () => ipcRenderer.send('mcl-quitter')
+  quitter: () => ipcRenderer.send('mcl-quitter'),
+  version: ipcRenderer.sendSync('mcl-version')
 });
